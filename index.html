@@ -3,107 +3,448 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>梦境解析 · DreamLens — AI 帮你读懂昨晚的梦</title>
-<meta name="description" content="输入你的梦境，AI 解析意象、情绪与寓意，并生成一张梦境画的提示词。纯本地运行，不上传你的梦。">
+<title>梦境解析 · DreamLens — 真 AI 帮你读懂昨晚的梦</title>
+<meta name="description" content="输入你的梦境，真 AI 逐段解析意象、情绪与现实映射，生成梦境画提示词。支持 DeepSeek、通义千问、豆包，Key 只存本地浏览器。">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  body {
-    font-family: "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
-    background: radial-gradient(1200px 800px at 50% -10%, #2b2a5e 0%, #14132e 55%, #0b0a1f 100%);
-    color:#eceaf6; min-height:100vh; padding:32px 16px 64px;
+  :root{
+    --gold:#f5d67b; --gold2:#e8a94e; --ink:#eceaf6; --muted:#a7a3c9;
+    --card:rgba(255,255,255,.05); --line:rgba(255,255,255,.12);
   }
-  .wrap { max-width:760px; margin:0 auto; }
-  h1 { font-size:40px; text-align:center; letter-spacing:6px; font-weight:700; }
-  h1 .moon { color:#f5d67b; }
-  .sub { text-align:center; color:#a7a3c9; margin:12px 0 32px; font-size:15px; line-height:1.7; }
-  .card {
-    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12);
-    border-radius:18px; padding:24px; backdrop-filter:blur(8px);
+  body{
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(900px 600px at 85% -5%, rgba(139,127,232,.28) 0%, transparent 60%),
+      radial-gradient(1200px 800px at 50% -10%, #2b2a5e 0%, #14132e 55%, #0b0a1f 100%);
+    color:var(--ink); min-height:100vh; padding:28px 16px 64px;
   }
-  textarea {
-    width:100%; min-height:130px; resize:vertical; border-radius:12px;
-    border:1px solid rgba(255,255,255,.18); background:rgba(0,0,0,.25);
-    color:#fff; padding:14px; font-size:16px; line-height:1.7; outline:none;
+  .wrap{max-width:780px;margin:0 auto}
+  .stars{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .stars i{position:absolute;background:#fff;border-radius:50%;opacity:.5;animation:tw 3s infinite ease-in-out}
+  @keyframes tw{0%,100%{opacity:.15}50%{opacity:.75}}
+  .wrap{position:relative;z-index:1}
+  h1{font-size:40px;text-align:center;letter-spacing:6px;font-weight:700}
+  h1 .moon{color:var(--gold)}
+  .ver{display:inline-block;vertical-align:super;font-size:12px;letter-spacing:1px;color:#221d05;
+    background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:6px;padding:2px 7px;margin-left:6px;font-weight:700}
+  .sub{text-align:center;color:var(--muted);margin:12px 0 22px;font-size:15px;line-height:1.7}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;backdrop-filter:blur(8px);margin-bottom:18px}
+  .modebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
+  .dot{width:9px;height:9px;border-radius:50%;background:#8a86ad;flex:none}
+  .dot.on{background:#5fd68a;box-shadow:0 0 8px rgba(95,214,138,.8)}
+  .modebar b{color:var(--ink)}
+  .modebar .spacer{flex:1}
+  .linkbtn{background:none;border:none;color:var(--gold);font-size:13.5px;cursor:pointer;padding:4px 2px}
+  .linkbtn:hover{text-decoration:underline}
+  /* 设置面板 */
+  #settings{display:none}
+  #settings.open{display:block}
+  .set-title{font-size:16px;font-weight:700;letter-spacing:2px;color:var(--gold);margin-bottom:6px}
+  .set-note{font-size:13px;color:var(--muted);line-height:1.8;margin-bottom:16px}
+  .set-note b{color:var(--gold)}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;letter-spacing:1px}
+  .field select,.field input{
+    width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(0,0,0,.28);color:#fff;font-size:14.5px;outline:none;
   }
-  textarea:focus { border-color:#f5d67b; }
-  .examples { margin:14px 0 4px; display:flex; flex-wrap:wrap; gap:8px; }
-  .examples button {
-    background:rgba(255,255,255,.08); color:#cfcbea; border:1px solid rgba(255,255,255,.14);
-    border-radius:999px; padding:6px 14px; font-size:13px; cursor:pointer;
+  .field select:focus,.field input:focus{border-color:var(--gold)}
+  .field select option{background:#1b1a3a;color:#fff}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.row2{grid-template-columns:1fr}h1{font-size:32px}}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+  .btn{
+    padding:11px 20px;border-radius:10px;border:1px solid rgba(245,214,123,.5);
+    background:transparent;color:var(--gold);font-size:14px;cursor:pointer;font-weight:600;
   }
-  .examples button:hover { background:rgba(245,214,123,.18); color:#f5d67b; }
-  .go {
-    width:100%; margin-top:18px; padding:15px; font-size:17px; font-weight:700; letter-spacing:4px;
-    color:#221d05; background:linear-gradient(135deg,#f5d67b,#e8a94e); border:none;
-    border-radius:12px; cursor:pointer;
+  .btn:hover{background:rgba(245,214,123,.14)}
+  .btn.primary{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#221d05;border:none}
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn.danger{border-color:rgba(255,120,120,.5);color:#ff9a9a}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .getkey{font-size:13px;color:var(--muted);line-height:2;margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+  .getkey a{color:var(--gold);text-decoration:none}
+  .getkey a:hover{text-decoration:underline}
+  #setMsg{font-size:13.5px;margin-top:10px;min-height:20px}
+  /* 输入区 */
+  textarea{
+    width:100%;min-height:130px;resize:vertical;border-radius:12px;
+    border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);
+    color:#fff;padding:14px;font-size:16px;line-height:1.7;outline:none;font-family:inherit;
   }
-  .go:hover { filter:brightness(1.07); }
-  #result { display:none; margin-top:26px; }
-  .tags { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
-  .tag {
-    background:rgba(245,214,123,.14); color:#f5d67b; border:1px solid rgba(245,214,123,.35);
-    padding:5px 13px; border-radius:999px; font-size:13px;
+  textarea:focus{border-color:var(--gold)}
+  .examples{margin:14px 0 4px;display:flex;flex-wrap:wrap;gap:8px}
+  .examples button{
+    background:rgba(255,255,255,.08);color:#cfcbea;border:1px solid rgba(255,255,255,.14);
+    border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;
   }
-  h2 { font-size:18px; margin:22px 0 10px; color:#f5d67b; letter-spacing:2px; }
-  h2:first-child { margin-top:0; }
-  p, li { line-height:1.9; font-size:15.5px; color:#e3e0f2; }
-  ul { padding-left:20px; }
-  .symbol { margin-bottom:12px; }
-  .symbol b { color:#fff; }
-  .prompt-box {
-    background:rgba(0,0,0,.3); border:1px dashed rgba(245,214,123,.4); border-radius:12px;
-    padding:14px; font-size:14px; line-height:1.8; word-break:break-word; white-space:pre-wrap;
+  .examples button:hover{background:rgba(245,214,123,.18);color:var(--gold)}
+  .go{
+    width:100%;margin-top:18px;padding:15px;font-size:17px;font-weight:700;letter-spacing:4px;
+    color:#221d05;background:linear-gradient(135deg,var(--gold),var(--gold2));border:none;
+    border-radius:12px;cursor:pointer;
   }
-  .copy {
-    margin-top:10px; background:transparent; color:#f5d67b; border:1px solid rgba(245,214,123,.5);
-    border-radius:8px; padding:7px 16px; font-size:13px; cursor:pointer;
+  .go:hover{filter:brightness(1.07)}
+  .go:disabled{opacity:.5;cursor:not-allowed}
+  /* 结果区 */
+  #result{display:none}
+  .result-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .badge{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid rgba(245,214,123,.4);color:var(--gold);background:rgba(245,214,123,.1)}
+  .badge.local{border-color:rgba(167,163,201,.4);color:var(--muted);background:rgba(167,163,201,.08)}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .tag{background:rgba(245,214,123,.14);color:var(--gold);border:1px solid rgba(245,214,123,.35);padding:5px 13px;border-radius:999px;font-size:13px}
+  .md{line-height:1.9;font-size:15.5px;color:#e3e0f2;word-break:break-word}
+  .md h2{font-size:18px;margin:22px 0 10px;color:var(--gold);letter-spacing:2px}
+  .md h2:first-child{margin-top:0}
+  .md h3{font-size:16px;margin:18px 0 8px;color:#fff}
+  .md p{margin:8px 0}
+  .md ul,.md ol{padding-left:22px;margin:8px 0}
+  .md li{margin:4px 0}
+  .md b,.md strong{color:#fff}
+  .md code{background:rgba(0,0,0,.35);padding:1px 6px;border-radius:5px;font-size:13.5px;color:var(--gold)}
+  .md blockquote{border-left:3px solid var(--gold);padding:4px 0 4px 14px;margin:12px 0;color:#d8d4f0;background:rgba(245,214,123,.05)}
+  .md hr{border:none;border-top:1px dashed var(--line);margin:18px 0}
+  .cursor::after{content:"▍";color:var(--gold);animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .thinking{color:var(--muted);font-size:14.5px}
+  .thinking .dots::after{content:"";animation:dots 1.4s steps(4) infinite}
+  @keyframes dots{0%{content:""}25%{content:"·"}50%{content:"··"}75%{content:"···"}}
+  .errbox{
+    display:none;margin-top:16px;border:1px solid rgba(255,120,120,.45);background:rgba(255,90,90,.08);
+    border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.85;color:#ffd7d7;
   }
-  .copy:hover { background:rgba(245,214,123,.15); }
-  .luck { display:flex; align-items:center; gap:14px; margin-top:6px; }
-  .luck .bar { flex:1; height:10px; background:rgba(255,255,255,.12); border-radius:99px; overflow:hidden; }
-  .luck .fill { height:100%; background:linear-gradient(90deg,#8b7fe8,#f5d67b); border-radius:99px; transition:width .8s; }
-  .luck .num { font-size:22px; font-weight:700; color:#f5d67b; }
-  footer { text-align:center; color:#6f6b96; font-size:13px; margin-top:40px; line-height:1.8; }
+  .errbox b{color:#ffb3b3}
+  .guide{
+    margin-top:16px;border:1px dashed rgba(245,214,123,.45);background:rgba(245,214,123,.06);
+    border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.85;color:#e9e2c8;
+  }
+  .luck{display:flex;align-items:center;gap:14px;margin-top:6px}
+  .luck .bar{flex:1;height:10px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden}
+  .luck .fill{height:100%;background:linear-gradient(90deg,#8b7fe8,var(--gold));border-radius:99px;transition:width .8s}
+  .luck .num{font-size:22px;font-weight:700;color:var(--gold)}
+  .prompt-box{background:rgba(0,0,0,.3);border:1px dashed rgba(245,214,123,.4);border-radius:12px;padding:14px;font-size:14px;line-height:1.8;word-break:break-word;white-space:pre-wrap}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;border-top:1px dashed var(--line);padding-top:16px}
+  /* 追问对话 */
+  #chat{display:none}
+  .chat-title{font-size:16px;font-weight:700;letter-spacing:2px;color:var(--gold);margin-bottom:14px}
+  .msg{margin-bottom:14px;display:flex}
+  .msg.user{justify-content:flex-end}
+  .bubble{max-width:88%;padding:12px 16px;border-radius:16px;line-height:1.85;font-size:15px;word-break:break-word}
+  .msg.user .bubble{background:linear-gradient(135deg,rgba(245,214,123,.9),rgba(232,169,78,.9));color:#2a2105;border-bottom-right-radius:4px}
+  .msg.ai .bubble{background:rgba(255,255,255,.07);border:1px solid var(--line);border-bottom-left-radius:4px;width:100%;max-width:100%}
+  .chat-input{display:flex;gap:10px;margin-top:6px}
+  .chat-input input{
+    flex:1;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(0,0,0,.25);color:#fff;font-size:15px;outline:none;font-family:inherit;min-width:0;
+  }
+  .chat-input input:focus{border-color:var(--gold)}
+  .quickq{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .quickq button{background:rgba(255,255,255,.08);color:#cfcbea;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer}
+  .quickq button:hover{background:rgba(245,214,123,.18);color:var(--gold)}
+  /* 日记 */
+  .diary-title{font-size:16px;font-weight:700;letter-spacing:2px;color:var(--gold);margin-bottom:6px}
+  .diary-sub{font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.7}
+  .diary-empty{color:var(--muted);font-size:14px;text-align:center;padding:18px 0}
+  .diary-item{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;background:rgba(0,0,0,.18)}
+  .diary-meta{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);margin-bottom:6px;flex-wrap:wrap}
+  .diary-meta .spacer{flex:1}
+  .diary-dream{font-size:14.5px;line-height:1.8;color:#e9e6f7;cursor:pointer}
+  .diary-detail{display:none;margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;font-size:14px;line-height:1.85;color:#cfcbea;white-space:pre-wrap;word-break:break-word}
+  .diary-item.open .diary-detail{display:block}
+  .delbtn{background:none;border:none;color:#ff9a9a;font-size:12.5px;cursor:pointer;padding:2px 4px}
+  .delbtn:hover{text-decoration:underline}
+  /* 分享卡片预览 */
+  #cardModal{display:none;position:fixed;inset:0;background:rgba(5,4,18,.82);z-index:50;padding:20px;overflow:auto}
+  .modal-inner{max-width:420px;margin:24px auto;text-align:center}
+  .modal-inner img{width:100%;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+  .modal-btns{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+  footer{text-align:center;color:#6f6b96;font-size:13px;margin-top:36px;line-height:1.8}
 </style>
 </head>
 <body>
+<div class="stars" id="stars"></div>
 <div class="wrap">
-  <h1><span class="moon">☾</span> 梦境解析</h1>
-  <p class="sub">昨晚的梦，别醒来就忘。<br>写下来，AI 帮你读懂它的意象、情绪和寓意，还能把梦画出来。</p>
+  <h1><span class="moon">☾</span> 梦境解析<span class="ver">v2 · 真 AI 版</span></h1>
+  <p class="sub">昨晚的梦，别醒来就忘。<br>写下来，真 AI 逐段帮你读懂意象、情绪和它与现实的映射，还能继续追问、把梦画出来。</p>
+
+  <div class="card" style="padding:16px 22px">
+    <div class="modebar">
+      <span class="dot" id="modeDot"></span>
+      <span id="modeText">本地词典模式</span>
+      <span class="spacer"></span>
+      <button class="linkbtn" onclick="toggleSettings()" id="setToggle">⚙ 设置 AI 服务商与 Key</button>
+    </div>
+  </div>
+
+  <div class="card" id="settings">
+    <div class="set-title">AI 设置</div>
+    <p class="set-note">填入你自己的 API Key 即可解锁真 AI 解析。<b>Key 只保存在你这台设备的浏览器 localStorage 里</b>，不会上传到任何服务器（除了你选择的服务商本身），也不会写进本项目代码。换设备或清浏览器数据后需要重新填写。</p>
+    <div class="field">
+      <label>服务商</label>
+      <select id="provider" onchange="onProviderChange()">
+        <option value="deepseek">DeepSeek（推荐，新用户有免费额度）</option>
+        <option value="qwen">通义千问 · 阿里云百炼</option>
+        <option value="doubao">豆包 · 火山方舟</option>
+        <option value="custom">自定义 OpenAI 兼容接口</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>API Key</label>
+      <input type="password" id="apiKey" placeholder="粘贴你的 API Key，如 sk-..." autocomplete="off">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>接口地址 Base URL</label>
+        <input type="text" id="baseUrl" placeholder="https://api.deepseek.com/v1" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>模型名</label>
+        <input type="text" id="model" placeholder="deepseek-chat" autocomplete="off">
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" onclick="saveSettings()">保存设置</button>
+      <button class="btn" onclick="testConnection()" id="testBtn">测试连接</button>
+      <button class="btn danger" onclick="clearKey()">清除 Key</button>
+    </div>
+    <div id="setMsg"></div>
+    <div class="getkey">
+      还没有 Key？这几家新用户都有免费/低成本额度，注册后在控制台创建 API Key 即可：<br>
+      · <a href="https://platform.deepseek.com" target="_blank" rel="noopener">DeepSeek 开放平台</a>（充值几元能用很久，解析一次约几分钱）<br>
+      · <a href="https://bailian.console.aliyun.com" target="_blank" rel="noopener">阿里云百炼（通义千问）</a>（新用户赠免费额度）<br>
+      · <a href="https://console.volcengine.com/ark" target="_blank" rel="noopener">火山方舟（豆包）</a>（新用户赠免费额度，需先开通模型）<br>
+      也可以选「自定义」，填任何 OpenAI 兼容接口（如 OpenAI、Moonshot、智谱、本地 Ollama 等）。
+    </div>
+  </div>
 
   <div class="card">
-    <textarea id="dream" placeholder="比如：我梦见自己在天上飞，飞过一片大海，突然开始往下掉，醒来一身汗……"></textarea>
+    <textarea id="dream" placeholder="比如：我梦见自己在天上飞，飞过一片大海，突然开始往下掉，醒来一身汗……写得越具体（场景、人物、感受、醒来时的情绪），解析越准。"></textarea>
     <div class="examples">
-      <button onclick="fill(this)">梦见掉牙</button>
-      <button onclick="fill(this)">梦见被追赶</button>
-      <button onclick="fill(this)">梦见考试迟到</button>
-      <button onclick="fill(this)">梦见去世的亲人</button>
-      <button onclick="fill(this)">梦见捡到钱</button>
+      <button onclick="fillExample(this)">梦见掉牙</button>
+      <button onclick="fillExample(this)">梦见被追赶</button>
+      <button onclick="fillExample(this)">梦见考试迟到</button>
+      <button onclick="fillExample(this)">梦见去世的亲人</button>
+      <button onclick="fillExample(this)">梦见捡到钱</button>
     </div>
-    <button class="go" onclick="analyze()">解 析 我 的 梦</button>
+    <button class="go" id="goBtn" onclick="analyze()">解 析 我 的 梦</button>
+    <div class="errbox" id="errBox"></div>
   </div>
 
   <div class="card" id="result">
+    <div class="result-head">
+      <span class="badge" id="resultBadge">真 AI 解析</span>
+      <span style="font-size:13px;color:var(--muted)" id="resultTime"></span>
+    </div>
     <div class="tags" id="tags"></div>
-    <h2>综合解读</h2>
-    <p id="summary"></p>
-    <h2>意象拆解</h2>
-    <div id="symbols"></div>
-    <h2>情绪基调</h2>
-    <p id="mood"></p>
-    <h2>今日幸运指数</h2>
-    <div class="luck"><div class="bar"><div class="fill" id="luckFill"></div></div><div class="num" id="luckNum"></div></div>
-    <h2>把梦画出来</h2>
-    <p style="margin-bottom:10px">复制这段提示词，粘到豆包、即梦、Midjourney 等 AI 绘画工具里，就能生成你的梦境画：</p>
-    <div class="prompt-box" id="prompt"></div>
-    <button class="copy" onclick="copyPrompt(this)">复制提示词</button>
+    <div class="md" id="resultBody"></div>
+    <div id="localExtra"></div>
+    <div class="actions">
+      <button class="btn" onclick="makeShareCard()">生成分享卡片</button>
+      <button class="btn" onclick="copyResult(this)">复制解析全文</button>
+      <button class="btn" onclick="newDream()">再解一个梦</button>
+    </div>
   </div>
 
-  <footer>纯本地运行，你的梦不会离开这台设备 · 解析仅供娱乐与自我觉察<br>DreamLens · 开源项目</footer>
+  <div class="card" id="chat">
+    <div class="chat-title">继续追问</div>
+    <div class="quickq">
+      <button onclick="quickAsk(this)">这个梦和我最近的压力有关吗？</button>
+      <button onclick="quickAsk(this)">梦里最关键的细节是什么？</button>
+      <button onclick="quickAsk(this)">如果今晚又梦到，我该怎么办？</button>
+    </div>
+    <div id="chatList"></div>
+    <div class="chat-input">
+      <input type="text" id="chatText" placeholder="对这个梦还有什么想问的？" onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="btn primary" id="chatBtn" onclick="sendChat()">发送</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="diary-title">梦境日记</div>
+    <p class="diary-sub">每次解析会自动记在这里，只存在你这台设备的浏览器里。点一条可展开回看。</p>
+    <div id="diaryList"></div>
+  </div>
+
+  <footer>Key 与日记只存本地浏览器 · 解析仅供娱乐与自我觉察，不构成医疗或心理诊断建议<br>DreamLens v2 · 开源项目</footer>
+</div>
+
+<div id="cardModal">
+  <div class="modal-inner">
+    <img id="cardImg" alt="梦境分享卡片">
+    <div class="modal-btns">
+      <button class="btn primary" onclick="downloadCard()">下载 PNG</button>
+      <button class="btn" onclick="closeCard()">关闭</button>
+    </div>
+  </div>
 </div>
 
 <script>
-// 梦境意象词典：关键词 -> [意象名, 解读, 绘画元素(英文)]
+"use strict";
+/* ============ 服务商预设与设置 ============ */
+const PROVIDERS = {
+  deepseek: { name: "DeepSeek", baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat" },
+  qwen:     { name: "通义千问", baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus" },
+  doubao:   { name: "豆包", baseUrl: "https://ark.cn-beijing.volces.com/api/v3", model: "doubao-1-5-pro-32k-250115" },
+  custom:   { name: "自定义接口", baseUrl: "", model: "" }
+};
+const SETTINGS_KEY = "dreamlens_settings_v2";
+const DIARY_KEY = "dreamlens_diary_v2";
+
+let settings = { provider: "deepseek", baseUrl: PROVIDERS.deepseek.baseUrl, model: PROVIDERS.deepseek.model, apiKey: "" };
+try {
+  const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
+  if (saved && typeof saved === "object") settings = Object.assign(settings, saved);
+} catch (e) { /* localStorage 不可用时静默 */ }
+
+function hasKey() { return !!(settings.apiKey && settings.apiKey.trim()); }
+
+function refreshModeBar() {
+  const dot = document.getElementById("modeDot");
+  const text = document.getElementById("modeText");
+  if (hasKey()) {
+    dot.className = "dot on";
+    const p = PROVIDERS[settings.provider] || PROVIDERS.custom;
+    text.innerHTML = "真 AI 模式 · <b>" + escapeHtml(p.name) + "</b>（" + escapeHtml(settings.model || "未填模型") + "）";
+  } else {
+    dot.className = "dot";
+    text.innerHTML = "本地词典模式 · <b>填入 API Key 解锁真 AI 解析</b>";
+  }
+}
+
+function toggleSettings(forceOpen) {
+  const el = document.getElementById("settings");
+  const open = forceOpen === true ? true : !el.classList.contains("open");
+  el.classList.toggle("open", open);
+  if (open) {
+    document.getElementById("provider").value = settings.provider;
+    document.getElementById("apiKey").value = settings.apiKey || "";
+    document.getElementById("baseUrl").value = settings.baseUrl || "";
+    document.getElementById("model").value = settings.model || "";
+    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+
+function onProviderChange() {
+  const key = document.getElementById("provider").value;
+  const preset = PROVIDERS[key];
+  if (key !== "custom") {
+    document.getElementById("baseUrl").value = preset.baseUrl;
+    document.getElementById("model").value = preset.model;
+  } else {
+    document.getElementById("baseUrl").placeholder = "https://你的接口地址/v1";
+    document.getElementById("model").placeholder = "模型名";
+  }
+}
+
+function readSettingsForm() {
+  return {
+    provider: document.getElementById("provider").value,
+    apiKey: document.getElementById("apiKey").value.trim(),
+    baseUrl: document.getElementById("baseUrl").value.trim().replace(/\/+$/, ""),
+    model: document.getElementById("model").value.trim()
+  };
+}
+
+function saveSettings() {
+  settings = readSettingsForm();
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+  refreshModeBar();
+  const msg = document.getElementById("setMsg");
+  if (hasKey()) {
+    msg.style.color = "#5fd68a";
+    msg.textContent = "已保存。Key 只存在这台设备的浏览器里，现在可以真 AI 解析了。";
+  } else {
+    msg.style.color = "#f5d67b";
+    msg.textContent = "已保存（未填 Key，将使用本地词典模式）。";
+  }
+}
+
+function clearKey() {
+  settings.apiKey = "";
+  document.getElementById("apiKey").value = "";
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+  refreshModeBar();
+  const msg = document.getElementById("setMsg");
+  msg.style.color = "#f5d67b";
+  msg.textContent = "Key 已从本地清除，回到本地词典模式。";
+}
+
+async function testConnection() {
+  const s = readSettingsForm();
+  const msg = document.getElementById("setMsg");
+  const btn = document.getElementById("testBtn");
+  if (!s.apiKey) { msg.style.color = "#ff9a9a"; msg.textContent = "先填入 API Key 再测试。"; return; }
+  if (!s.baseUrl || !s.model) { msg.style.color = "#ff9a9a"; msg.textContent = "接口地址和模型名不能为空。"; return; }
+  btn.disabled = true;
+  msg.style.color = "#a7a3c9";
+  msg.textContent = "正在连接 " + s.baseUrl + " …";
+  try {
+    await streamChat(s, [{ role: "user", content: "回复两个字：连通" }], function () {});
+    settings = s;
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+    refreshModeBar();
+    msg.style.color = "#5fd68a";
+    msg.textContent = "连接成功，设置已保存。可以开始真 AI 解析了。";
+  } catch (err) {
+    msg.style.color = "#ff9a9a";
+    msg.innerHTML = friendlyError(err, s);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ============ 工具函数 ============ */
+function escapeHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function hashCode(s) { let h = 0; for (let i = 0; i < s.length; i++) { h = (h << 5) - h + s.charCodeAt(i); h |= 0; } return Math.abs(h); }
+function stripMarkdown(s) {
+  return String(s || "").replace(/[#>*`\-]/g, "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+}
+
+/* 轻量 Markdown 渲染：标题、加粗、斜体、行内代码、列表、引用、分隔线、段落 */
+function renderMarkdown(md) {
+  const lines = String(md || "").split("\n");
+  let html = "", inUl = false, inOl = false;
+  function closeLists() {
+    if (inUl) { html += "</ul>"; inUl = false; }
+    if (inOl) { html += "</ol>"; inOl = false; }
+  }
+  function inline(t) {
+    let s = escapeHtml(t);
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    return s;
+  }
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) { closeLists(); continue; }
+    let m;
+    if ((m = line.match(/^#{1,2}\s+(.*)$/))) { closeLists(); html += "<h2>" + inline(m[1]) + "</h2>"; }
+    else if ((m = line.match(/^#{3,6}\s+(.*)$/))) { closeLists(); html += "<h3>" + inline(m[1]) + "</h3>"; }
+    else if (/^(-{3,}|\*{3,})$/.test(line)) { closeLists(); html += "<hr>"; }
+    else if ((m = line.match(/^>\s?(.*)$/))) { closeLists(); html += "<blockquote>" + inline(m[1]) + "</blockquote>"; }
+    else if ((m = line.match(/^[-*•]\s+(.*)$/))) {
+      if (inOl) { html += "</ol>"; inOl = false; }
+      if (!inUl) { html += "<ul>"; inUl = true; }
+      html += "<li>" + inline(m[1]) + "</li>";
+    } else if ((m = line.match(/^\d+[.、)]\s*(.*)$/))) {
+      if (inUl) { html += "</ul>"; inUl = false; }
+      if (!inOl) { html += "<ol>"; inOl = true; }
+      html += "<li>" + inline(m[1]) + "</li>";
+    } else {
+      closeLists();
+      html += "<p>" + inline(line) + "</p>";
+    }
+  }
+  closeLists();
+  return html;
+}
+
+/* ============ v1 本地词典（无 Key 回退） ============ */
 const DICT = [
   [["飞","飞行","飞翔","翅膀"], "飞翔", "飞翔是最经典的自由意象，通常出现在你渴望摆脱束缚、或刚卸下压力的阶段。飞得越稳，说明你对当前生活的掌控感越强。", "soaring above clouds"],
   [["掉牙","牙齿掉了","牙掉了","牙齿松"], "掉牙", "掉牙梦在全世界都排前三，多与焦虑和形象担忧有关：怕说错话、怕被看轻、怕失去某种能力。它很少是预兆，更多是压力的出口。", "a single tooth falling in slow motion"],
@@ -140,99 +481,480 @@ const DICT = [
   [["医院","生病","手术"], "医院", "医院梦多与修复有关：身体或心理有块地方需要照顾了。它更像提醒，不是预兆。", "a quiet hospital corridor with morning light"],
   [["怀孕","生孩子","宝宝","婴儿"], "婴儿", "婴儿是新开始的象征：一个新项目、新想法正在孕育。", "a newborn cradled in soft light"],
   [["战争","打仗","爆炸"], "冲突", "冲突场面是内心矛盾的放大。最近有没有两股力量在你心里打架？", "smoke clearing over a quiet battlefield"],
-  [["鬼","幽灵","怪物"], "鬼怪", "鬼怪是你不愿面对的那部分自己。梦里越怕，说明它在现实里越需要被正视。", "a gentle ghost in a moonlit forest"],
+  [["鬼","幽灵","怪物"], "鬼怪", "鬼怪是你不愿面对的那部分自己。梦里越怕，说明它在现实里越需要被正视。", "a gentle ghost in a moonlit forest"]
 ];
-
 const MOODS = [
   [["怕","害怕","恐惧","吓","慌","紧张","焦虑","哭","难过","伤心"], "焦虑", "这个梦的底色是焦虑。别急着压下去，焦虑的梦往往在指出一件你白天回避的事，写下来、拆小步，它就会安静很多。"],
   [["开心","高兴","笑","幸福","温暖","舒服","轻松","自由"], "愉悦", "这个梦带着愉悦感，是潜意识在给你充电。记住梦里的画面，它是你内心真正想要的生活的样子。"],
   [["生气","愤怒","吵架","打架","恨"], "愤怒", "愤怒入梦，说明有些委屈白天没说出口。找个安全的方式表达出来，别让它只在梦里发作。"],
-  [["奇怪","诡异","荒诞","莫名其妙"], "荒诞", "荒诞感是梦的常态，大脑在把白天的碎片随机拼贴。不必逐字解，抓住最强烈的那个画面就够了。"],
+  [["奇怪","诡异","荒诞","莫名其妙"], "荒诞", "荒诞感是梦的常态，大脑在把白天的碎片随机拼贴。不必逐字解，抓住最强烈的那个画面就够了。"]
 ];
-
 const OPENINGS = [
   "这个梦像一封潜意识寄来的信，拆开看，",
   "别小看这个梦，它把最近的心事都编进去了：",
   "梦里最值得留意的是它的走向——",
-  "这个梦的核心不在情节，而在感受：",
+  "这个梦的核心不在情节，而在感受："
 ];
 const CLOSINGS = [
   "总的来说，这不是预兆，是提醒。把梦里最在意的那件事，在白天推进一小步，今晚的梦就会换个剧本。",
   "梦的任务不是吓你，是把白天没处理完的情绪打包送回来。接住它，睡个好觉。",
   "如果这个梦反复出现，说明那件事还没翻篇；如果只出现一次，就当潜意识跟你打了个招呼。",
-  "记住：梦里你怎么应对，比梦到什么更重要。那正是你白天应对生活的方式。",
+  "记住：梦里你怎么应对，比梦到什么更重要。那正是你白天应对生活的方式。"
 ];
 
-function hashCode(s){let h=0;for(let i=0;i<s.length;i++){h=(h<<5)-h+s.charCodeAt(i);h|=0}return Math.abs(h)}
-
-function fill(btn){
-  const map = {
-    "梦见掉牙":"我梦见自己的牙齿一颗颗松动，掉了一地，怎么捡都捡不完，特别慌。",
-    "梦见被追赶":"我梦见有人在后面追我，我拼命跑，腿却像灌了铅一样跑不动。",
-    "梦见考试迟到":"我梦见要考试了，我却迟到赶不上，卷子发下来一道题都不会。",
-    "梦见去世的亲人":"我梦见去世多年的奶奶坐在老家的院子里，对我笑，什么也没说。",
-    "梦见捡到钱":"我梦见在路上捡到好多钱，捡都捡不完，心里特别开心。",
-  };
-  document.getElementById('dream').value = map[btn.textContent] || "";
-}
-
-function analyze(){
-  const text = document.getElementById('dream').value.trim();
-  if(!text){ alert("先写下你的梦，哪怕只有一句话。"); return; }
-
-  const found = DICT.filter(([keys]) => keys.some(k => text.includes(k)));
+function localAnalyze(text) {
+  const found = DICT.filter(function (d) { return d[0].some(function (k) { return text.indexOf(k) !== -1; }); });
   const seed = hashCode(text);
-
-  // 标签
-  const tags = [];
-  if(found.length) tags.push(...found.slice(0,4).map(f=>f[1]));
   let moodName = "平静", moodText = "这个梦的情绪比较平静，像潜意识的一次日常整理。平静的梦往往说明你最近状态稳，值得珍惜。";
-  for(const [keys,name,desc] of MOODS){
-    if(keys.some(k=>text.includes(k))){ moodName=name; moodText=desc; break; }
+  for (const m of MOODS) {
+    if (m[0].some(function (k) { return text.indexOf(k) !== -1; })) { moodName = m[1]; moodText = m[2]; break; }
   }
-  tags.push("情绪基调 · " + moodName);
-  document.getElementById('tags').innerHTML = tags.map(t=>`<span class="tag">${t}</span>`).join("");
-
-  // 综合解读
   const opening = OPENINGS[seed % OPENINGS.length];
   const closing = CLOSINGS[seed % CLOSINGS.length];
   let summary;
-  if(found.length){
-    const names = found.map(f=>f[1]).join("、");
-    summary = `${opening}梦里出现了${names}这些意象。${found[0][2]}${closing}`;
+  if (found.length) {
+    summary = opening + "梦里出现了" + found.map(function (f) { return f[1]; }).join("、") + "这些意象。" + found[0][2] + closing;
   } else {
-    summary = `${opening}这个梦的意象比较个人化，没有撞上常见词典。这类梦往往和你最近的具体经历绑定最紧：回想一下，梦里最强烈的感受是什么？那个感受，就是梦真正想说的话。${closing}`;
+    summary = opening + "这个梦的意象比较个人化，没有撞上常见词典。这类梦往往和你最近的具体经历绑定最紧：回想一下，梦里最强烈的感受是什么？那个感受，就是梦真正想说的话。" + closing;
   }
-  document.getElementById('summary').textContent = summary;
-
-  // 意象拆解
-  document.getElementById('symbols').innerHTML = found.length
-    ? found.map(f=>`<div class="symbol"><b>${f[1]}</b> — ${f[2]}</div>`).join("")
-    : "<p>没有匹配到常见意象，试着把梦写得更具体些：场景、人物、发生了什么。</p>";
-
-  document.getElementById('mood').textContent = moodText;
-
-  // 幸运指数（由梦境文本哈希决定，同一梦结果一致）
+  const elements = found.length ? found.map(function (f) { return f[3]; }).join(", ") : "a surreal dreamscape";
+  const promptText = "Dreamlike surreal illustration: " + elements + ", ethereal atmosphere, soft moonlight, deep blue and gold palette, cinematic composition, highly detailed digital painting --ar 16:9\n\n中文版：梦境超现实插画，" + (found.length ? found.map(function (f) { return f[1]; }).join("、") : "奇幻梦境") + "，空灵氛围，柔和月光，深蓝与金色配色，电影感构图，高细节数字绘画，16:9";
   const luck = 55 + (seed % 45);
-  document.getElementById('luckNum').textContent = luck;
-  document.getElementById('luckFill').style.width = luck + "%";
 
-  // 绘画提示词
-  const elements = found.length ? found.map(f=>f[3]).join(", ") : "a surreal dreamscape";
-  const prompt = `Dreamlike surreal illustration: ${elements}, ethereal atmosphere, soft moonlight, deep blue and gold palette, cinematic composition, highly detailed digital painting --ar 16:9\n\n中文版：梦境超现实插画，${found.length?found.map(f=>f[1]).join("、"):"奇幻梦境"}，空灵氛围，柔和月光，深蓝与金色配色，电影感构图，高细节数字绘画，16:9`;
-  document.getElementById('prompt').textContent = prompt;
+  let md = "## 综合解读\n\n" + summary + "\n\n## 意象拆解\n\n";
+  if (found.length) {
+    md += found.map(function (f) { return "- **" + f[1] + "** — " + f[2]; }).join("\n");
+  } else {
+    md += "没有匹配到常见意象，试着把梦写得更具体些：场景、人物、发生了什么。";
+  }
+  md += "\n\n## 情绪基调\n\n" + moodText;
 
-  const r = document.getElementById('result');
-  r.style.display = "block";
-  r.scrollIntoView({behavior:"smooth"});
+  const tags = found.slice(0, 4).map(function (f) { return f[1]; });
+  tags.push("情绪基调 · " + moodName);
+  return { markdown: md, summary: summary, tags: tags, luck: luck, promptText: promptText };
 }
 
-function copyPrompt(btn){
-  navigator.clipboard.writeText(document.getElementById('prompt').textContent).then(()=>{
-    btn.textContent = "已复制 ✓";
-    setTimeout(()=>btn.textContent="复制提示词", 1800);
-  });
+
+/* ============ 真 AI：流式调用 OpenAI 兼容接口 ============ */
+const SYSTEM_PROMPT = [
+"你是一位专业而温暖的梦境解析师，融合荣格分析心理学、现代睡眠科学与东方解梦传统，为梦者解析梦境。",
+"你的解析要有洞察、不说套话、不吓唬人；不做吉凶预言，不做医疗或心理诊断；把梦和梦者的现实生活、情绪状态联系起来，给出可落地的觉察。",
+"请用中文输出，严格按以下 Markdown 结构（用 ## 二级标题）：",
+"## 综合解读",
+"先用 2-4 句话点出这个梦的核心主题与整体走向，像一位懂他的朋友在说话。",
+"## 意象拆解",
+"逐个拆解梦中的关键意象（人物、场景、物品、动作），用列表呈现，每条先加粗意象名，再讲它通常象征什么、放在这个梦里意味着什么。",
+"## 情绪与现实映射",
+"分析梦中的情绪底色，推测它对应梦者现实中哪类处境（工作、关系、自我评价、身体状态等），语气是推测而非断言，多用「可能」「也许」。",
+"## 给梦者的一句话建议",
+"只给一句具体、温和、今天就能做的小建议，用引用块（>）呈现。",
+"## 梦境画提示词",
+"给两段可直接复制到 AI 绘画工具的提示词：先英文版（画面主体、氛围、光影、配色、风格，结尾带 --ar 16:9），再中文版。两段各占一个段落，英文版以 English: 开头，中文版以 中文： 开头。",
+"全文控制在 600-900 字。不要输出结构之外的寒暄或解释。"
+].join("\n");
+
+function friendlyError(err, s) {
+const status = err && err.status;
+const detail = err && err.detail? "（接口返回：" + escapeHtml(String(err.detail).slice(0, 160)) + "）": "";
+if (status === 401 || status === 403) {
+return "<b>API Key 无效或没有权限。</b>请检查 Key 是否复制完整、有没有多余空格，账户是否已开通该模型。去服务商控制台重新创建一把 Key 再试。" + detail;
 }
+if (status === 404) {
+return "<b>接口地址或模型名不对。</b>当前地址：" + escapeHtml(s.baseUrl) + "，模型：" + escapeHtml(s.model) + "。豆包需先在火山方舟开通对应模型；自定义接口请确认地址以 /v1 结尾、模型名与服务商文档一致。" + detail;
+}
+if (status === 429) {
+return "<b>额度不足或请求太频繁。</b>去服务商控制台看看余额/免费额度是否用完，稍等一会儿再试，或换一家服务商。" + detail;
+}
+if (status >= 500) {
+return "<b>服务商服务器暂时出错（" + status + "）。</b>不是你的问题，过几分钟再试，或切换到另一家服务商。" + detail;
+}
+if (status) {
+return "<b>请求失败（HTTP " + status + "）。</b>请检查设置里的服务商、Key、接口地址和模型名。" + detail;
+}
+return "<b>网络连接失败，可能是 CORS 被浏览器拦截。</b>常见原因：① 当前网络连不上该服务商（换个网络或开代理再试）；② 自定义接口未开启跨域（CORS）——DeepSeek、通义、豆包的官方接口一般可直接浏览器调用，第三方中转接口常被拦，可换官方接口；③ 接口地址写错。你的 Key 和梦境没有被发送到除服务商外的任何地方。";
+}
+
+/* 流式调用：onDelta(增量文本)；成功 resolve 完整文本，失败 reject {status, detail} */
+async function streamChat(s, messages, onDelta) {
+let resp;
+try {
+resp = await fetch(s.baseUrl + "/chat/completions", {
+method: "POST",
+headers: {
+"Content-Type": "application/json",
+"Authorization": "Bearer " + s.apiKey
+},
+body: JSON.stringify({ model: s.model, messages: messages, stream: true, temperature: 0.8})
+});
+} catch (e) {
+throw { status: 0, detail: e && e.message};
+}
+if (!resp.ok) {
+let detail = "";
+try {
+const t = await resp.text();
+try { const j = JSON.parse(t); detail = (j.error && (j.error.message || j.error.code)) || t;}
+catch (e2) { detail = t;}
+} catch (e3) {}
+throw { status: resp.status, detail: detail};
+}
+if (!resp.body ||!resp.body.getReader) {
+// 极少数浏览器不支持流式读取时，退化为一次性解析
+const j = await resp.json();
+const text = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "";
+if (text) onDelta(text);
+return text;
+}
+const reader = resp.body.getReader();
+const decoder = new TextDecoder("utf-8");
+let buffer = "", full = "";
+while (true) {
+const chunk = await reader.read();
+if (chunk.done) break;
+buffer += decoder.decode(chunk.value, { stream: true});
+const lines = buffer.split("\n");
+buffer = lines.pop() || "";
+for (const line of lines) {
+const t = line.trim();
+if (!t.startsWith("data:")) continue;
+const data = t.slice(5).trim();
+if (data === "[DONE]") continue;
+try {
+const j = JSON.parse(data);
+const delta = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
+if (delta) { full += delta; onDelta(delta);}
+} catch (e) { /* 忽略不完整的 JSON 行 */}
+}
+}
+return full;
+}
+
+/* ============ 解析主流程 ============ */
+let current = null; // { dream, markdown, summary, mode, date}
+let chatMessages = []; // 多轮上下文（不含 system）
+let busy = false;
+
+function fillExample(btn) {
+const map = {
+"梦见掉牙": "我梦见自己的牙齿一颗颗松动，掉了一地，怎么捡都捡不完，特别慌。",
+"梦见被追赶": "我梦见有人在后面追我，我拼命跑，腿却像灌了铅一样跑不动。",
+"梦见考试迟到": "我梦见要考试了，我却迟到赶不上，卷子发下来一道题都不会。",
+"梦见去世的亲人": "我梦见去世多年的奶奶坐在老家的院子里，对我笑，什么也没说。",
+"梦见捡到钱": "我梦见在路上捡到好多钱，捡都捡不完，心里特别开心。"
+};
+document.getElementById("dream").value = map[btn.textContent] || "";
+document.getElementById("dream").focus();
+}
+
+function showError(html) {
+const box = document.getElementById("errBox");
+box.innerHTML = html;
+box.style.display = "block";
+}
+function hideError() { document.getElementById("errBox").style.display = "none";}
+
+function prepareResult(modeLabel, isAI) {
+const r = document.getElementById("result");
+r.style.display = "block";
+const badge = document.getElementById("resultBadge");
+badge.textContent = modeLabel;
+badge.className = "badge" + (isAI? "": " local");
+document.getElementById("resultTime").textContent = new Date().toLocaleString("zh-CN", { hour12: false});
+document.getElementById("tags").innerHTML = "";
+document.getElementById("localExtra").innerHTML = "";
+document.getElementById("chat").style.display = "none";
+document.getElementById("chatList").innerHTML = "";
+chatMessages = [];
+return document.getElementById("resultBody");
+}
+
+async function analyze() {
+if (busy) return;
+const text = document.getElementById("dream").value.trim();
+hideError();
+if (!text) { showError("先写下你的梦，哪怕只有一句话。"); return;}
+
+if (!hasKey()) {
+// 本地词典回退
+const body = prepareResult("本地词典解析", false);
+const res = localAnalyze(text);
+document.getElementById("tags").innerHTML = res.tags.map(function (t) {
+return '<span class="tag">' + escapeHtml(t) + "</span>";
+}).join("");
+body.innerHTML = renderMarkdown(res.markdown);
+document.getElementById("localExtra").innerHTML =
+'<div class="md"><h2>今日幸运指数</h2><div class="luck"><div class="bar"><div class="fill" style="width:' + res.luck + '%"></div></div><div class="num">' + res.luck + "</div></div>" +
+"<h2>把梦画出来</h2><p>复制这段提示词，粘到豆包、即梦、Midjourney 等 AI 绘画工具里，就能生成你的梦境画：</p>" +
+'<div class="prompt-box">' + escapeHtml(res.promptText) + "</div></div>" +
+'<div class="guide">这是<b>本地词典版</b>解析（36 类常见意象匹配）。填入你自己的 API Key（DeepSeek、通义、豆包新用户都有免费额度），即可解锁<b>真 AI 解析</b>：逐段分析你的梦、映射现实处境、还能继续追问。' +
+'<br><button class="btn primary" style="margin-top:10px" onclick="toggleSettings(true)">去填 Key，解锁真 AI 版</button></div>';
+current = { dream: text, markdown: res.markdown, summary: res.summary, mode: "本地词典", date: new Date().toISOString()};
+saveDiary(current);
+document.getElementById("result").scrollIntoView({ behavior: "smooth"});
+return;
+}
+
+// 真 AI 解析
+busy = true;
+const goBtn = document.getElementById("goBtn");
+goBtn.disabled = true;
+goBtn.textContent = "AI 正在读你的梦…";
+const p = PROVIDERS[settings.provider] || PROVIDERS.custom;
+const body = prepareResult("真 AI 解析 · " + p.name, true);
+body.innerHTML = '<p class="thinking">正在连接 ' + escapeHtml(p.name) + '，解析师翻开了你的梦<span class="dots"></span></p>';
+document.getElementById("result").scrollIntoView({ behavior: "smooth"});
+
+const messages = [
+{ role: "system", content: SYSTEM_PROMPT},
+{ role: "user", content: "这是我昨晚的梦，请帮我解析：\n\n" + text}
+];
+let full = "";
+let buf = "";
+try {
+full = await streamChat(settings, messages, function (delta) {
+buf += delta;
+body.innerHTML = renderMarkdown(buf) + '<span class="cursor"></span>';
+});
+} catch (err) {
+body.innerHTML = "";
+document.getElementById("result").style.display = "none";
+showError(friendlyError(err, settings) + '<br><button class="btn" style="margin-top:10px" onclick="toggleSettings(true)">检查 AI 设置</button>');
+busy = false;
+goBtn.disabled = false;
+goBtn.textContent = "解 析 我 的 梦";
+return;
+}
+body.innerHTML = renderMarkdown(full);
+const summary = stripMarkdown(full.split("##")[1] || full).replace(/^综合解读/, "").slice(0, 140);
+current = { dream: text, markdown: full, summary: summary, mode: "真 AI · " + p.name, date: new Date().toISOString()};
+chatMessages = [
+{ role: "user", content: "这是我昨晚的梦，请帮我解析：\n\n" + text},
+{ role: "assistant", content: full}
+];
+saveDiary(current);
+document.getElementById("chat").style.display = "block";
+busy = false;
+goBtn.disabled = false;
+goBtn.textContent = "解 析 我 的 梦";
+}
+
+function newDream() {
+document.getElementById("dream").value = "";
+document.getElementById("result").style.display = "none";
+document.getElementById("chat").style.display = "none";
+hideError();
+window.scrollTo({ top: 0, behavior: "smooth"});
+document.getElementById("dream").focus();
+}
+
+function copyResult(btn) {
+if (!current) return;
+const text = "\n" + current.dream + "\n\n\n" + current.markdown;
+navigator.clipboard.writeText(text).then(function () {
+btn.textContent = "已复制 ✓";
+setTimeout(function () { btn.textContent = "复制解析全文";}, 1800);
+}).catch(function () { showError("复制失败，请长按/选中文本手动复制。");});
+}
+
+/* ============ 追问对话 ============ */
+function appendBubble(role, html) {
+const list = document.getElementById("chatList");
+const div = document.createElement("div");
+div.className = "msg " + role;
+div.innerHTML = '<div class="bubble' + (role === "ai"? " md": "") + '">' + html + "</div>";
+list.appendChild(div);
+div.scrollIntoView({ behavior: "smooth", block: "nearest"});
+return div.querySelector(".bubble");
+}
+function quickAsk(btn) {
+document.getElementById("chatText").value = btn.textContent;
+sendChat();
+}
+async function sendChat() {
+if (busy ||!current) return;
+const input = document.getElementById("chatText");
+const q = input.value.trim();
+if (!q) return;
+if (!hasKey()) {
+appendBubble("ai", renderMarkdown("追问功能需要真 AI。先在上方设置里填入 API Key，重新解析一次梦，就能继续聊了。"));
+return;
+}
+input.value = "";
+appendBubble("user", escapeHtml(q));
+chatMessages.push({ role: "user", content: q});
+busy = true;
+const btn = document.getElementById("chatBtn");
+btn.disabled = true;
+const bubble = appendBubble("ai", '<span class="thinking">解析师在想<span class="dots"></span></span>');
+let buf = "";
+try {
+const messages = [{ role: "system", content: SYSTEM_PROMPT + "\n\n现在是追问环节：结合前面的梦和解析，简洁、具体地回答梦者的问题，200-400 字，不必再套用完整结构。"}].concat(chatMessages);
+const full = await streamChat(settings, messages, function (delta) {
+buf += delta;
+bubble.innerHTML = renderMarkdown(buf) + '<span class="cursor"></span>';
+});
+bubble.innerHTML = renderMarkdown(full);
+chatMessages.push({ role: "assistant", content: full});
+} catch (err) {
+bubble.innerHTML = renderMarkdown("这次没连上：" + stripMarkdown(friendlyError(err, settings)));
+chatMessages.pop(); // 失败的问题不进上下文，可重试
+} finally {
+busy = false;
+btn.disabled = false;
+}
+}
+
+/* ============ 梦境日记 ============ */
+function loadDiary() {
+try { return JSON.parse(localStorage.getItem(DIARY_KEY) || "[]");} catch (e) { return [];}
+}
+function saveDiary(entry) {
+const list = loadDiary();
+list.unshift({
+id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+date: entry.date, dream: entry.dream, summary: entry.summary,
+markdown: entry.markdown, mode: entry.mode
+});
+try { localStorage.setItem(DIARY_KEY, JSON.stringify(list.slice(0, 200)));} catch (e) {}
+renderDiary();
+}
+function deleteDiary(id) {
+const list = loadDiary().filter(function (d) { return d.id!== id;});
+try { localStorage.setItem(DIARY_KEY, JSON.stringify(list));} catch (e) {}
+renderDiary();
+}
+function renderDiary() {
+const box = document.getElementById("diaryList");
+const list = loadDiary();
+if (!list.length) {
+box.innerHTML = '<div class="diary-empty">还没有记录。解析你的第一个梦，它会出现在这里。</div>';
+return;
+}
+box.innerHTML = list.map(function (d) {
+const date = new Date(d.date).toLocaleString("zh-CN", { hour12: false});
+const preview = d.dream.length > 90? d.dream.slice(0, 90) + "…": d.dream;
+return '<div class="diary-item" id="diary-' + d.id + '">' +
+'<div class="diary-meta"><span>' + escapeHtml(date) + '</span><span class="badge local">' + escapeHtml(d.mode || "") + '</span><span class="spacer"></span>' +
+'<button class="delbtn" onclick="deleteDiary(\'' + d.id + '\')">删除</button></div>' +
+'<div class="diary-dream" onclick="document.getElementById(\'diary-' + d.id + '\').classList.toggle(\'open\')">☾ ' + escapeHtml(preview) + "</div>" +
+'<div class="diary-detail"><b>核心解读：</b>' + escapeHtml(d.summary || "") + "\n\n" + escapeHtml(stripMarkdown(d.markdown || "")) + "</div>" +
+"</div>";
+}).join("");
+}
+
+/* ============ 分享卡片（Canvas） ============ */
+let cardDataUrl = "";
+function wrapText(ctx, text, maxWidth) {
+const lines = [];
+let line = "";
+for (const ch of String(text)) {
+if (ch === "\n") { lines.push(line); line = ""; continue;}
+if (ctx.measureText(line + ch).width > maxWidth && line) { lines.push(line); line = ch;}
+else line += ch;
+}
+if (line) lines.push(line);
+return lines;
+}
+function makeShareCard() {
+if (!current) { showError("先解析一个梦，再生成分享卡片。"); return;}
+const W = 750, H = 1100;
+const canvas = document.createElement("canvas");
+canvas.width = W; canvas.height = H;
+const ctx = canvas.getContext("2d");
+
+const grad = ctx.createLinearGradient(0, 0, 0, H);
+grad.addColorStop(0, "#2b2a5e"); grad.addColorStop(0.55, "#14132e"); grad.addColorStop(1, "#0b0a1f");
+ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+// 星星（由梦境文本做种子，同一梦同一片星空）
+let seed = hashCode(current.dream);
+function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648;}
+for (let i = 0; i < 130; i++) {
+ctx.globalAlpha = 0.25 + rnd() * 0.65;
+ctx.fillStyle = "#ffffff";
+ctx.beginPath();
+ctx.arc(rnd() * W, rnd() * H, rnd() * 1.8 + 0.4, 0, Math.PI * 2);
+ctx.fill();
+}
+ctx.globalAlpha = 1;
+
+// 月亮
+ctx.fillStyle = "#f5d67b";
+ctx.beginPath(); ctx.arc(W - 130, 130, 46, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = "#232150";
+ctx.beginPath(); ctx.arc(W - 108, 112, 40, 0, Math.PI * 2); ctx.fill();
+
+const font = '"PingFang SC","Microsoft YaHei",sans-serif';
+ctx.fillStyle = "#f5d67b";
+ctx.font = "700 52px " + font;
+ctx.fillText("梦境解析", 60, 120);
+ctx.fillStyle = "#a7a3c9";
+ctx.font = "24px " + font;
+const dateStr = new Date(current.date).toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric", weekday: "long"});
+ctx.fillText(dateStr + " · " + current.mode, 60, 165);
+
+ctx.strokeStyle = "rgba(245,214,123,.45)";
+ctx.lineWidth = 1.5;
+ctx.beginPath(); ctx.moveTo(60, 200); ctx.lineTo(W - 60, 200); ctx.stroke();
+
+let y = 258;
+ctx.fillStyle = "#f5d67b";
+ctx.font = "700 27px " + font;
+ctx.fillText("昨晚的梦", 60, y); y += 46;
+ctx.fillStyle = "#eceaf6";
+ctx.font = "29px " + font;
+const dreamText = current.dream.length > 150? current.dream.slice(0, 150) + "……": current.dream;
+for (const line of wrapText(ctx, dreamText, W - 120).slice(0, 6)) { ctx.fillText(line, 60, y); y += 46;}
+
+y += 26;
+ctx.fillStyle = "#f5d67b";
+ctx.font = "700 27px " + font;
+ctx.fillText("核心解读", 60, y); y += 46;
+ctx.fillStyle = "#d8d4f0";
+ctx.font = "27px " + font;
+const sumText = (current.summary || "").length > 190? current.summary.slice(0, 190) + "……": (current.summary || "");
+for (const line of wrapText(ctx, sumText, W - 120).slice(0, 8)) {
+if (y > H - 130) break;
+ctx.fillText(line, 60, y); y += 43;
+}
+
+ctx.strokeStyle = "rgba(245,214,123,.45)";
+ctx.beginPath(); ctx.moveTo(60, H - 92); ctx.lineTo(W - 60, H - 92); ctx.stroke();
+ctx.fillStyle = "#a7a3c9";
+ctx.font = "23px " + font;
+ctx.fillText("☾ DreamLens 梦境解析 · 昨晚的梦，别醒来就忘", 60, H - 48);
+
+cardDataUrl = canvas.toDataURL("image/png");
+document.getElementById("cardImg").src = cardDataUrl;
+document.getElementById("cardModal").style.display = "block";
+}
+function downloadCard() {
+if (!cardDataUrl) return;
+const a = document.createElement("a");
+a.href = cardDataUrl;
+a.download = "dreamlens-" + new Date().toISOString().slice(0, 10) + ".png";
+document.body.appendChild(a);
+a.click();
+a.remove();
+}
+function closeCard() { document.getElementById("cardModal").style.display = "none";}
+document.getElementById("cardModal").addEventListener("click", function (e) {
+if (e.target === this) closeCard();
+});
+
+/* ============ 初始化 ============ */
+(function init() {
+const stars = document.getElementById("stars");
+let html = "";
+for (let i = 0; i < 70; i++) {
+const size = (Math.random() * 2 + 1).toFixed(1);
+html += '<i style="left:' + (Math.random() * 100).toFixed(2) + "%;top:" + (Math.random() * 100).toFixed(2) +
+"%;width:" + size + "px;height:" + size + "px;animation-delay:" + (Math.random() * 3).toFixed(2) + 's"></i>';
+}
+stars.innerHTML = html;
+refreshModeBar();
+renderDiary();
+})();
 </script>
 </body>
 </html>
