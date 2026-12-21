@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>梦境解析 · DreamLens — AI 帮你读懂昨晚的梦</title>
+<meta name="description" content="输入你的梦境，AI 解析意象、情绪与寓意，并生成一张梦境画的提示词。纯本地运行，不上传你的梦。">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background: radial-gradient(1200px 800px at 50% -10%, #2b2a5e 0%, #14132e 55%, #0b0a1f 100%);
+    color:#eceaf6; min-height:100vh; padding:32px 16px 64px;
+  }
+  .wrap { max-width:760px; margin:0 auto; }
+  h1 { font-size:40px; text-align:center; letter-spacing:6px; font-weight:700; }
+  h1 .moon { color:#f5d67b; }
+  .sub { text-align:center; color:#a7a3c9; margin:12px 0 32px; font-size:15px; line-height:1.7; }
+  .card {
+    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12);
+    border-radius:18px; padding:24px; backdrop-filter:blur(8px);
+  }
+  textarea {
+    width:100%; min-height:130px; resize:vertical; border-radius:12px;
+    border:1px solid rgba(255,255,255,.18); background:rgba(0,0,0,.25);
+    color:#fff; padding:14px; font-size:16px; line-height:1.7; outline:none;
+  }
+  textarea:focus { border-color:#f5d67b; }
+  .examples { margin:14px 0 4px; display:flex; flex-wrap:wrap; gap:8px; }
+  .examples button {
+    background:rgba(255,255,255,.08); color:#cfcbea; border:1px solid rgba(255,255,255,.14);
+    border-radius:999px; padding:6px 14px; font-size:13px; cursor:pointer;
+  }
+  .examples button:hover { background:rgba(245,214,123,.18); color:#f5d67b; }
+  .go {
+    width:100%; margin-top:18px; padding:15px; font-size:17px; font-weight:700; letter-spacing:4px;
+    color:#221d05; background:linear-gradient(135deg,#f5d67b,#e8a94e); border:none;
+    border-radius:12px; cursor:pointer;
+  }
+  .go:hover { filter:brightness(1.07); }
+  #result { display:none; margin-top:26px; }
+  .tags { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+  .tag {
+    background:rgba(245,214,123,.14); color:#f5d67b; border:1px solid rgba(245,214,123,.35);
+    padding:5px 13px; border-radius:999px; font-size:13px;
+  }
+  h2 { font-size:18px; margin:22px 0 10px; color:#f5d67b; letter-spacing:2px; }
+  h2:first-child { margin-top:0; }
+  p, li { line-height:1.9; font-size:15.5px; color:#e3e0f2; }
+  ul { padding-left:20px; }
+  .symbol { margin-bottom:12px; }
+  .symbol b { color:#fff; }
+  .prompt-box {
+    background:rgba(0,0,0,.3); border:1px dashed rgba(245,214,123,.4); border-radius:12px;
+    padding:14px; font-size:14px; line-height:1.8; word-break:break-word; white-space:pre-wrap;
+  }
+  .copy {
+    margin-top:10px; background:transparent; color:#f5d67b; border:1px solid rgba(245,214,123,.5);
+    border-radius:8px; padding:7px 16px; font-size:13px; cursor:pointer;
+  }
+  .copy:hover { background:rgba(245,214,123,.15); }
+  .luck { display:flex; align-items:center; gap:14px; margin-top:6px; }
+  .luck .bar { flex:1; height:10px; background:rgba(255,255,255,.12); border-radius:99px; overflow:hidden; }
+  .luck .fill { height:100%; background:linear-gradient(90deg,#8b7fe8,#f5d67b); border-radius:99px; transition:width .8s; }
+  .luck .num { font-size:22px; font-weight:700; color:#f5d67b; }
+  footer { text-align:center; color:#6f6b96; font-size:13px; margin-top:40px; line-height:1.8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span class="moon">☾</span> 梦境解析</h1>
+  <p class="sub">昨晚的梦，别醒来就忘。<br>写下来，AI 帮你读懂它的意象、情绪和寓意，还能把梦画出来。</p>
+
+  <div class="card">
+    <textarea id="dream" placeholder="比如：我梦见自己在天上飞，飞过一片大海，突然开始往下掉，醒来一身汗……"></textarea>
+    <div class="examples">
+      <button onclick="fill(this)">梦见掉牙</button>
+      <button onclick="fill(this)">梦见被追赶</button>
+      <button onclick="fill(this)">梦见考试迟到</button>
+      <button onclick="fill(this)">梦见去世的亲人</button>
+      <button onclick="fill(this)">梦见捡到钱</button>
+    </div>
+    <button class="go" onclick="analyze()">解 析 我 的 梦</button>
+  </div>
+
+  <div class="card" id="result">
+    <div class="tags" id="tags"></div>
+    <h2>综合解读</h2>
+    <p id="summary"></p>
+    <h2>意象拆解</h2>
+    <div id="symbols"></div>
+    <h2>情绪基调</h2>
+    <p id="mood"></p>
+    <h2>今日幸运指数</h2>
+    <div class="luck"><div class="bar"><div class="fill" id="luckFill"></div></div><div class="num" id="luckNum"></div></div>
+    <h2>把梦画出来</h2>
+    <p style="margin-bottom:10px">复制这段提示词，粘到豆包、即梦、Midjourney 等 AI 绘画工具里，就能生成你的梦境画：</p>
+    <div class="prompt-box" id="prompt"></div>
+    <button class="copy" onclick="copyPrompt(this)">复制提示词</button>
+  </div>
+
+  <footer>纯本地运行，你的梦不会离开这台设备 · 解析仅供娱乐与自我觉察<br>DreamLens · 开源项目</footer>
+</div>
+
+<script>
+// 梦境意象词典：关键词 -> [意象名, 解读, 绘画元素(英文)]
+const DICT = [
+  [["飞","飞行","飞翔","翅膀"], "飞翔", "飞翔是最经典的自由意象，通常出现在你渴望摆脱束缚、或刚卸下压力的阶段。飞得越稳，说明你对当前生活的掌控感越强。", "soaring above clouds"],
+  [["掉牙","牙齿掉了","牙掉了","牙齿松"], "掉牙", "掉牙梦在全世界都排前三，多与焦虑和形象担忧有关：怕说错话、怕被看轻、怕失去某种能力。它很少是预兆，更多是压力的出口。", "a single tooth falling in slow motion"],
+  [["追赶","被追","追我","逃跑","逃命"], "被追赶", "被追赶说明现实中有件你一直在躲的事——一个决定、一段关系、一个截止日期。梦里跑不掉，是因为你心里知道躲不过去。", "running through a foggy street, shadow behind"],
+  [["坠落","掉下去","往下掉","跌落","掉下悬崖"], "坠落", "坠落感常出现在入睡瞬间，也和失控感有关：某件事超出了你的掌控。落地前惊醒，是大脑在拉你一把。", "falling through a starry sky"],
+  [["大海","海洋","海边","海浪"], "大海", "大海是潜意识本身。海面平静代表内心安定，波涛汹涌则提示情绪正在翻涌，有没说出口的话。", "vast ocean under moonlight"],
+  [["水","河","湖","下雨","雨"], "水与雨", "水象征情绪。清水是舒畅，浑水是困扰；下雨往往是情绪的释放，梦后反而容易轻松。", "gentle rain over a quiet lake"],
+  [["火","着火","火灾","火焰"], "火", "火既是毁灭也是重生。梦见火多与强烈的情绪、欲望或一次「烧掉重来」的冲动有关。", "warm flames rising into night sky"],
+  [["考试","高考","答卷","考场"], "考试", "考试梦几乎人人做过，核心是「被评价的焦虑」。哪怕毕业多年，工作里一有考核，它就会回来。", "an empty exam hall, one desk in spotlight"],
+  [["迟到","赶不上","错过火车","错过飞机"], "迟到与错过", "怕错过机会的典型梦。最近是不是有个决定拖着没做？梦在催你。", "running toward a departing train at dawn"],
+  [["蛇","蟒蛇"], "蛇", "蛇在东方文化里是智慧与财运的象征，也代表潜藏的欲望和变化。梦见蛇不咬人，多被解读为好兆头。", "an elegant serpent coiled among flowers"],
+  [["猫"], "猫", "猫代表独立、直觉和柔软的陪伴。梦见猫常出现在你需要独处、或刚被治愈的时期。", "a cat sitting by a moonlit window"],
+  [["狗"], "狗", "狗是忠诚与关系的意象。梦里的狗亲近你，说明你的人际关系温暖；狗在叫或追你，则提示某段关系有摩擦。", "a loyal dog waiting at a doorway"],
+  [["雪","下雪","雪地"], "雪", "雪是纯净与暂停。梦见雪常意味着你想让一切慢下来，或者一段关系正在「冷却」。", "silent snowfall over a small town"],
+  [["桥","过桥"], "桥", "桥是过渡的象征：你正处在两个阶段之间。桥稳不稳，就是你对这次转变有没有底。", "a stone bridge over misty water"],
+  [["门","开门","关门","锁门"], "门", "门代表机会与选择。开门是迎接，关门是拒绝，找不到门则是暂时没想通。", "a glowing door in a dark corridor"],
+  [["镜子","照镜子"], "镜子", "镜子是自我认知的意象。镜中形象清晰，说明你对自己有把握；模糊或变形，则提示你正在重新认识自己。", "a mirror reflecting a different self"],
+  [["迷路","找不到路","走不出去"], "迷路", "迷路梦对应人生方向感暂时丢失的阶段。不用慌，它通常出现在转变前夜。", "lost in a labyrinth of old streets"],
+  [["婚礼","结婚","嫁","娶"], "婚礼", "婚礼梦很少预示婚姻，更多是「结合」：新合作、新身份、或与自己某个部分的和解。", "a wedding in a garden of white flowers"],
+  [["去世","过世","已故","爷爷","奶奶","外公","外婆"], "逝去的亲人", "梦见逝去的亲人，多是思念在找出口。梦里他们通常平静温和，像是来看看你。醒来后给家人打个电话吧。", "a warm light in an old family home"],
+  [["钱","捡钱","中奖","发财","金子"], "金钱", "梦见钱与价值感有关：你对自己「值多少」的感受。捡到钱常出现在你觉得被低估、渴望被认可的时候。", "golden coins scattered on a path"],
+  [["手机丢","手机不见","找不到手机"], "手机丢失", "现代人新晋高频梦。手机是连接感的象征，丢了它，怕的是与人失联、错过重要消息。", "a glowing phone lost in tall grass"],
+  [["裸","没穿衣服","光着"], "裸露", "裸露梦的核心是「怕被看穿」：某个场合里你觉得自己不够格、怕露怯。其实没人像你以为的那样盯着你。", "standing in soft light, vulnerable and calm"],
+  [["开车","驾驶","刹车失灵"], "驾驶", "开车是你掌控人生方向的意象。刹车失灵、方向盘不听使唤，都在说：最近有点失控。", "driving a coastal road at dusk"],
+  [["电梯","楼梯","上楼","下楼"], "电梯与楼梯", "上下移动对应地位与状态的变化。电梯失控下坠，是对「掉下去」的恐惧；稳步上楼，则是向上的势头。", "an endless staircase spiraling upward"],
+  [["山","爬山","山顶"], "山", "山是目标与挑战。爬到山顶的梦，往往出现在你刚攻克一件难事之后。", "a lone figure on a mountain summit"],
+  [["月亮","月光"], "月亮", "月亮象征直觉、女性力量与周期。满月之梦常伴随情绪的高潮或一个想法的成熟。", "a huge full moon over rooftops"],
+  [["星星","星空","流星"], "星空", "星空是希望与格局。梦见流星许愿，说明你心里有个愿望正在发芽。", "a meteor shower over a quiet field"],
+  [["血","流血"], "血", "血是生命力与代价。梦见流血多与消耗感有关：你最近是不是在透支自己？", "a drop of red in clear water"],
+  [["头发","剪头发","掉头发"], "头发", "头发关乎形象与力量。剪发是想改变，掉发是怕失去。", "long hair flowing in the wind"],
+  [["鞋","鞋子","光脚"], "鞋", "鞋是立场与身份。穿错鞋、找不到鞋，提示你在某个场合觉得自己「不合脚」。", "a pair of shoes left by the door"],
+  [["房子","家","老家","房间"], "房子与家", "房子是自我的地图：地下室是潜意识，阁楼是理想。梦见老家，通常是想回到某种安稳。", "a cozy house with warm windows at night"],
+  [["学校","教室","老师","同学"], "学校", "学校梦是成长课题的回放：那些没学完的功课——自信、表达、与人相处——会换个场景继续考你。", "an old classroom in afternoon light"],
+  [["医院","生病","手术"], "医院", "医院梦多与修复有关：身体或心理有块地方需要照顾了。它更像提醒，不是预兆。", "a quiet hospital corridor with morning light"],
+  [["怀孕","生孩子","宝宝","婴儿"], "婴儿", "婴儿是新开始的象征：一个新项目、新想法正在孕育。", "a newborn cradled in soft light"],
+  [["战争","打仗","爆炸"], "冲突", "冲突场面是内心矛盾的放大。最近有没有两股力量在你心里打架？", "smoke clearing over a quiet battlefield"],
+  [["鬼","幽灵","怪物"], "鬼怪", "鬼怪是你不愿面对的那部分自己。梦里越怕，说明它在现实里越需要被正视。", "a gentle ghost in a moonlit forest"],
+];
+
+const MOODS = [
+  [["怕","害怕","恐惧","吓","慌","紧张","焦虑","哭","难过","伤心"], "焦虑", "这个梦的底色是焦虑。别急着压下去，焦虑的梦往往在指出一件你白天回避的事，写下来、拆小步，它就会安静很多。"],
+  [["开心","高兴","笑","幸福","温暖","舒服","轻松","自由"], "愉悦", "这个梦带着愉悦感，是潜意识在给你充电。记住梦里的画面，它是你内心真正想要的生活的样子。"],
+  [["生气","愤怒","吵架","打架","恨"], "愤怒", "愤怒入梦，说明有些委屈白天没说出口。找个安全的方式表达出来，别让它只在梦里发作。"],
+  [["奇怪","诡异","荒诞","莫名其妙"], "荒诞", "荒诞感是梦的常态，大脑在把白天的碎片随机拼贴。不必逐字解，抓住最强烈的那个画面就够了。"],
+];
+
+const OPENINGS = [
+  "这个梦像一封潜意识寄来的信，拆开看，",
+  "别小看这个梦，它把最近的心事都编进去了：",
+  "梦里最值得留意的是它的走向——",
+  "这个梦的核心不在情节，而在感受：",
+];
+const CLOSINGS = [
+  "总的来说，这不是预兆，是提醒。把梦里最在意的那件事，在白天推进一小步，今晚的梦就会换个剧本。",
+  "梦的任务不是吓你，是把白天没处理完的情绪打包送回来。接住它，睡个好觉。",
+  "如果这个梦反复出现，说明那件事还没翻篇；如果只出现一次，就当潜意识跟你打了个招呼。",
+  "记住：梦里你怎么应对，比梦到什么更重要。那正是你白天应对生活的方式。",
+];
+
+function hashCode(s){let h=0;for(let i=0;i<s.length;i++){h=(h<<5)-h+s.charCodeAt(i);h|=0}return Math.abs(h)}
+
+function fill(btn){
+  const map = {
+    "梦见掉牙":"我梦见自己的牙齿一颗颗松动，掉了一地，怎么捡都捡不完，特别慌。",
+    "梦见被追赶":"我梦见有人在后面追我，我拼命跑，腿却像灌了铅一样跑不动。",
+    "梦见考试迟到":"我梦见要考试了，我却迟到赶不上，卷子发下来一道题都不会。",
+    "梦见去世的亲人":"我梦见去世多年的奶奶坐在老家的院子里，对我笑，什么也没说。",
+    "梦见捡到钱":"我梦见在路上捡到好多钱，捡都捡不完，心里特别开心。",
+  };
+  document.getElementById('dream').value = map[btn.textContent] || "";
+}
+
+function analyze(){
+  const text = document.getElementById('dream').value.trim();
+  if(!text){ alert("先写下你的梦，哪怕只有一句话。"); return; }
+
+  const found = DICT.filter(([keys]) => keys.some(k => text.includes(k)));
+  const seed = hashCode(text);
+
+  // 标签
+  const tags = [];
+  if(found.length) tags.push(...found.slice(0,4).map(f=>f[1]));
+  let moodName = "平静", moodText = "这个梦的情绪比较平静，像潜意识的一次日常整理。平静的梦往往说明你最近状态稳，值得珍惜。";
+  for(const [keys,name,desc] of MOODS){
+    if(keys.some(k=>text.includes(k))){ moodName=name; moodText=desc; break; }
+  }
+  tags.push("情绪基调 · " + moodName);
+  document.getElementById('tags').innerHTML = tags.map(t=>`<span class="tag">${t}</span>`).join("");
+
+  // 综合解读
+  const opening = OPENINGS[seed % OPENINGS.length];
+  const closing = CLOSINGS[seed % CLOSINGS.length];
+  let summary;
+  if(found.length){
+    const names = found.map(f=>f[1]).join("、");
+    summary = `${opening}梦里出现了${names}这些意象。${found[0][2]}${closing}`;
+  } else {
+    summary = `${opening}这个梦的意象比较个人化，没有撞上常见词典。这类梦往往和你最近的具体经历绑定最紧：回想一下，梦里最强烈的感受是什么？那个感受，就是梦真正想说的话。${closing}`;
+  }
+  document.getElementById('summary').textContent = summary;
+
+  // 意象拆解
+  document.getElementById('symbols').innerHTML = found.length
+    ? found.map(f=>`<div class="symbol"><b>${f[1]}</b> — ${f[2]}</div>`).join("")
+    : "<p>没有匹配到常见意象，试着把梦写得更具体些：场景、人物、发生了什么。</p>";
+
+  document.getElementById('mood').textContent = moodText;
+
+  // 幸运指数（由梦境文本哈希决定，同一梦结果一致）
+  const luck = 55 + (seed % 45);
+  document.getElementById('luckNum').textContent = luck;
+  document.getElementById('luckFill').style.width = luck + "%";
+
+  // 绘画提示词
+  const elements = found.length ? found.map(f=>f[3]).join(", ") : "a surreal dreamscape";
+  const prompt = `Dreamlike surreal illustration: ${elements}, ethereal atmosphere, soft moonlight, deep blue and gold palette, cinematic composition, highly detailed digital painting --ar 16:9\n\n中文版：梦境超现实插画，${found.length?found.map(f=>f[1]).join("、"):"奇幻梦境"}，空灵氛围，柔和月光，深蓝与金色配色，电影感构图，高细节数字绘画，16:9`;
+  document.getElementById('prompt').textContent = prompt;
+
+  const r = document.getElementById('result');
+  r.style.display = "block";
+  r.scrollIntoView({behavior:"smooth"});
+}
+
+function copyPrompt(btn){
+  navigator.clipboard.writeText(document.getElementById('prompt').textContent).then(()=>{
+    btn.textContent = "已复制 ✓";
+    setTimeout(()=>btn.textContent="复制提示词", 1800);
+  });
+}
+</script>
+</body>
+</html>
