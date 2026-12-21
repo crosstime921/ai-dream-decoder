@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>梦境解析 · DreamLens — 真 AI 帮你读懂昨晚的梦</title>
-<meta name="description" content="输入你的梦境，真 AI 逐段解析意象、情绪与现实映射，生成梦境画提示词。支持 DeepSeek、通义千问、豆包，Key 只存本地浏览器。">
+<title>梦境解析 · DreamLens v3 — 周易周公 + 真 AI 读懂昨晚的梦</title>
+<meta name="description" content="输入你的梦境，本地周易六十四卦梅花易数起卦 + 周公解梦断语 + 真 AI 逐段解析。周易知识库全部在本地，零成本；支持 DeepSeek、通义千问、豆包，Key 只存本地浏览器。">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   :root{
@@ -158,19 +158,46 @@
   .modal-inner{max-width:420px;margin:24px auto;text-align:center}
   .modal-inner img{width:100%;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
   .modal-btns{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+  /* 周易卦象 */
+  .gua-box{border:1px solid rgba(245,214,123,.35);background:rgba(245,214,123,.05);border-radius:14px;padding:18px;margin-bottom:16px}
+  .gua-head{font-size:16px;font-weight:700;letter-spacing:2px;color:var(--gold);margin-bottom:4px}
+  .gua-method{font-size:13px;color:var(--muted);line-height:1.8;margin-bottom:14px}
+  .gua-pair{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+  .gua-one{flex:1;min-width:220px;background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .gua-arrow{align-self:center;color:var(--gold);font-size:22px}
+  @media(max-width:560px){.gua-arrow{transform:rotate(90deg);margin:0 auto}}
+  .gua-name{font-size:19px;font-weight:700;color:#fff;letter-spacing:2px}
+  .gua-sub{font-size:12.5px;color:var(--muted);margin:3px 0 12px}
+  .yao{display:flex;align-items:center;gap:10px;margin:7px 0}
+  .yao .line{flex:1;display:flex;gap:14%}
+  .yao .seg{height:9px;border-radius:3px;background:#e9e6f7;flex:1}
+  .yao.yin .seg{flex:0 0 43%}
+  .yao.dong .seg{background:linear-gradient(90deg,var(--gold),#ff7a59);box-shadow:0 0 10px rgba(245,214,123,.65)}
+  .yao .yao-tag{font-size:11.5px;color:var(--gold);width:44px;flex:none}
+  .gua-text{font-size:14px;line-height:1.85;color:#e3e0f2;margin-top:12px}
+  .gua-text .orig{color:#cfcbea}
+  .gua-text b{color:var(--gold)}
+  .lucktag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;margin-left:8px;vertical-align:2px;border:1px solid}
+  .lucktag.ji{color:#5fd68a;border-color:rgba(95,214,138,.5);background:rgba(95,214,138,.1)}
+  .lucktag.ping{color:#cfcbea;border-color:rgba(167,163,201,.5);background:rgba(167,163,201,.1)}
+  .lucktag.xiong{color:#ff9a9a;border-color:rgba(255,120,120,.5);background:rgba(255,90,90,.1)}
+  .zhougong{border-left:3px solid rgba(245,214,123,.65);background:rgba(245,214,123,.06);padding:8px 14px;margin:8px 0 4px;border-radius:0 10px 10px 0;font-size:14.5px;line-height:1.85;color:#efe6c4}
+  .numrow{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
+  .numrow input{width:130px;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:#fff;font-size:14px;outline:none;font-family:inherit}
+  .numrow input:focus{border-color:var(--gold)}
   footer{text-align:center;color:#6f6b96;font-size:13px;margin-top:36px;line-height:1.8}
 </style>
 </head>
 <body>
 <div class="stars" id="stars"></div>
 <div class="wrap">
-  <h1><span class="moon">☾</span> 梦境解析<span class="ver">v2 · 真 AI 版</span></h1>
-  <p class="sub">昨晚的梦，别醒来就忘。<br>写下来，真 AI 逐段帮你读懂意象、情绪和它与现实的映射，还能继续追问、把梦画出来。</p>
+  <h1><span class="moon">☾</span> 梦境解析<span class="ver">v3 · 周易周公版</span></h1>
+  <p class="sub">昨晚的梦，别醒来就忘。<br>写下来，先以梅花易数起一卦、查周公解梦断语（全部在本地，零成本），再由真 AI 逐段读懂意象、情绪与现实映射，还能继续追问、把梦画出来。</p>
 
   <div class="card" style="padding:16px 22px">
     <div class="modebar">
       <span class="dot" id="modeDot"></span>
-      <span id="modeText">本地词典模式</span>
+      <span id="modeText">本地周易 + 词典模式</span>
       <span class="spacer"></span>
       <button class="linkbtn" onclick="toggleSettings()" id="setToggle">⚙ 设置 AI 服务商与 Key</button>
     </div>
@@ -226,6 +253,11 @@
       <button onclick="fillExample(this)">梦见去世的亲人</button>
       <button onclick="fillExample(this)">梦见捡到钱</button>
     </div>
+    <div class="numrow">
+      <span>☯ 梅花易数起卦：以梦境字数 + 当前时辰起卦</span>
+      <input type="number" id="guaNum" placeholder="可选：心中数字" min="1" max="9999">
+      <span>（不填也可以，同一梦同一时辰结果可复现）</span>
+    </div>
     <button class="go" id="goBtn" onclick="analyze()">解 析 我 的 梦</button>
     <div class="errbox" id="errBox"></div>
   </div>
@@ -236,6 +268,7 @@
       <span style="font-size:13px;color:var(--muted)" id="resultTime"></span>
     </div>
     <div class="tags" id="tags"></div>
+    <div id="guaBox"></div>
     <div class="md" id="resultBody"></div>
     <div id="localExtra"></div>
     <div class="actions">
@@ -265,7 +298,7 @@
     <div id="diaryList"></div>
   </div>
 
-  <footer>Key 与日记只存本地浏览器 · 解析仅供娱乐与自我觉察，不构成医疗或心理诊断建议<br>DreamLens v2 · 开源项目</footer>
+  <footer>Key 与日记只存本地浏览器 · 周易与周公解梦为传统文化内容，仅供娱乐参考；解析不构成医疗或心理诊断建议<br>DreamLens v3 · 开源项目</footer>
 </div>
 
 <div id="cardModal">
@@ -307,7 +340,7 @@ function refreshModeBar() {
     text.innerHTML = "真 AI 模式 · <b>" + escapeHtml(p.name) + "</b>（" + escapeHtml(settings.model || "未填模型") + "）";
   } else {
     dot.className = "dot";
-    text.innerHTML = "本地词典模式 · <b>填入 API Key 解锁真 AI 解析</b>";
+    text.innerHTML = "本地周易 + 词典模式 · <b>填入 API Key 解锁真 AI 解析</b>";
   }
 }
 
@@ -355,7 +388,7 @@ function saveSettings() {
     msg.textContent = "已保存。Key 只存在这台设备的浏览器里，现在可以真 AI 解析了。";
   } else {
     msg.style.color = "#f5d67b";
-    msg.textContent = "已保存（未填 Key，将使用本地词典模式）。";
+    msg.textContent = "已保存（未填 Key，将使用本地周易 + 词典模式）。";
   }
 }
 
@@ -366,7 +399,7 @@ function clearKey() {
   refreshModeBar();
   const msg = document.getElementById("setMsg");
   msg.style.color = "#f5d67b";
-  msg.textContent = "Key 已从本地清除，回到本地词典模式。";
+  msg.textContent = "Key 已从本地清除，回到本地周易 + 词典模式。";
 }
 
 async function testConnection() {
@@ -444,7 +477,7 @@ function renderMarkdown(md) {
   return html;
 }
 
-/* ============ v1 本地词典（无 Key 回退） ============ */
+/* ============ 本地知识库：意象词典 + 周公解梦 + 易经六十四卦（无 Key 回退，全部本地零成本） ============ */
 const DICT = [
   [["飞","飞行","飞翔","翅膀"], "飞翔", "飞翔是最经典的自由意象，通常出现在你渴望摆脱束缚、或刚卸下压力的阶段。飞得越稳，说明你对当前生活的掌控感越强。", "soaring above clouds"],
   [["掉牙","牙齿掉了","牙掉了","牙齿松"], "掉牙", "掉牙梦在全世界都排前三，多与焦虑和形象担忧有关：怕说错话、怕被看轻、怕失去某种能力。它很少是预兆，更多是压力的出口。", "a single tooth falling in slow motion"],
@@ -483,6 +516,244 @@ const DICT = [
   [["战争","打仗","爆炸"], "冲突", "冲突场面是内心矛盾的放大。最近有没有两股力量在你心里打架？", "smoke clearing over a quiet battlefield"],
   [["鬼","幽灵","怪物"], "鬼怪", "鬼怪是你不愿面对的那部分自己。梦里越怕，说明它在现实里越需要被正视。", "a gentle ghost in a moonlit forest"]
 ];
+/* ============ v3 本地周易知识库：易经六十四卦 ============ */
+/* 每条：[卦序, 卦名, 上卦, 下卦, 卦辞(通行本原文), 象辞(大象原文), 白话简释(结合梦境), 吉凶倾向] */
+const HEXAGRAMS = [
+[1,"乾","乾","乾","乾：元亨利贞。","天行健，君子以自强不息。","纯阳之卦，主开创与上升。梦得此卦，多是精力正盛、想主动推进一件事的时候，宜进取，但忌过刚。","吉"],
+[2,"坤","坤","坤","坤：元亨，利牝马之贞。君子有攸往，先迷后得主，利。西南得朋，东北丧朋。安贞吉。","地势坤，君子以厚德载物。","纯阴之卦，主包容与承载。梦境提示先顺势、后得主，靠耐心与积累成事，不宜抢先强出头。","吉"],
+[3,"屯","坎","震","屯：元亨利贞，勿用有攸往，利建侯。","云雷屯，君子以经纶。","万事开头难之象。梦里若有萌芽、受阻之感，正对应新计划初创期的混沌，先立框架、找帮手，莫急于远行。","平"],
+[4,"蒙","艮","坎","蒙：亨。匪我求童蒙，童蒙求我。初筮告，再三渎，渎则不告。利贞。","山下出泉，蒙；君子以果行育德。","启蒙之卦，主求知与点拨。梦提示有事尚不明朗，宜虚心请教、一次问清，反复纠结反而更乱。","平"],
+[5,"需","坎","乾","需：有孚，光亨，贞吉。利涉大川。","云上于天，需；君子以饮食宴乐。","等待之卦，云在天上，雨将至未至。梦提示时机未到，宜蓄力待时、好好吃饭睡觉，强求反失。","吉"],
+[6,"讼","乾","坎","讼：有孚，窒惕，中吉，终凶。利见大人，不利涉大川。","天与水违行，讼；君子以作事谋始。","争讼之象，天水相违。梦提示近期易有口舌分歧，宜见好就收、请明理人调解，争到底则凶。","平"],
+[7,"师","坤","坎","师：贞，丈人吉，无咎。","地中有水，师；君子以容民畜众。","兴师动众之卦，主组织与担当。梦提示需要你出面统筹一件事，名正言顺、选对领头人则吉。","平"],
+[8,"比","坎","坤","比：吉。原筮元永贞，无咎。不宁方来，后夫凶。","地上有水，比；先王以建万国，亲诸侯。","亲比团结之卦。梦提示贵人缘与合作运走高，宜主动亲近可信之人，迟疑观望者反而落空。","吉"],
+[9,"小畜","巽","乾","小畜：亨。密云不雨，自我西郊。","风行天上，小畜；君子以懿文德。","小有积蓄、密云不雨。梦提示力量尚在积累，差一口气，宜修内功、攒资源，暂缓大动作。","平"],
+[10,"履","乾","兑","履虎尾，不咥人，亨。","上天下泽，履；君子以辨上下，定民志。","如履虎尾之卦，险中有通。梦提示身处微妙局面，守礼谨慎、拿捏分寸，便能化险为夷。","平"],
+[11,"泰","坤","乾","泰：小往大来，吉亨。","天地交，泰；后以财成天地之道，辅相天地之宜，以左右民。","天地交泰、上下相通的大吉之卦。梦得此卦，主沟通顺畅、否极泰来，宜把握机会推进要事。","吉"],
+[12,"否","乾","坤","否之匪人，不利君子贞，大往小来。","天地不交，否；君子以俭德辟难，不可荣以禄。","天地不交、闭塞之卦。梦提示一时沟通不畅、事多阻滞，宜收敛守拙、低调避难，静待转机。","凶"],
+[13,"同人","乾","离","同人于野，亨。利涉大川，利君子贞。","天与火，同人；君子以类族辨物。","与人同心之卦。梦提示宜走出小圈子、与志同道合者合作，光明正大则无往不利。","吉"],
+[14,"大有","离","乾","大有：元亨。","火在天上，大有；君子以遏恶扬善，顺天休命。","大有所获之卦，火在天上、光照四方。梦主丰盛与被看见，宜顺势而为、分享成果，忌骄矜。","吉"],
+[15,"谦","坤","艮","谦：亨，君子有终。","地中有山，谦；君子以裒多益寡，称物平施。","谦逊之卦，山藏于地。梦提示低调谦和反而有终，宜让功于人、平衡分配，福气自来。","吉"],
+[16,"豫","震","坤","豫：利建侯行师。","雷出地奋，豫；先王以作乐崇德，殷荐之上帝，以配祖考。","喜悦豫乐之卦，雷出地奋。梦主心情舒展、宜启动计划与聚会，但乐极须防懈怠。","吉"],
+[17,"随","兑","震","随：元亨利贞，无咎。","泽中有雷，随；君子以向晦入宴息。","随顺之卦。梦提示顺势而为、跟对人跟对节奏则吉，逆势硬扛反而无益；天黑就休息。","吉"],
+[18,"蛊","艮","巽","蛊：元亨，利涉大川。先甲三日，后甲三日。","山下有风，蛊；君子以振民育德。","整治积弊之卦。梦提示有旧问题待清理——一段关系、一个烂摊子，宜下决心整顿，破而后立。","平"],
+[19,"临","坤","兑","临：元亨利贞。至于八月有凶。","泽上有地，临；君子以教思无穷，容保民无疆。","临近亲临之卦，势头正盛。梦主机会临门、宜主动把握，但盛极必衰，须提前防后劲不足。","吉"],
+[20,"观","巽","坤","观：盥而不荐，有孚颙若。","风行地上，观；先王以省方观民设教。","观察瞻仰之卦。梦提示先看清局势再行动，宜静观、学习、做榜样，急于表态反失分量。","平"],
+[21,"噬嗑","离","震","噬嗑：亨。利用狱。","雷电噬嗑；先王以明罚敕法。","咬合决断之卦。梦提示有障碍须果断处理、立规矩明是非，拖泥带水则小事变大。","平"],
+[22,"贲","艮","离","贲：亨。小利有攸往。","山下有火，贲；君子以明庶政，无敢折狱。","文饰之卦，主外表与礼仪。梦提示宜注重形象与表达、小事可成，但莫让包装盖过实质。","平"],
+[23,"剥","艮","坤","剥：不利有攸往。","山附于地，剥；上以厚下安宅。","剥落衰退之卦，五阴剥一阳。梦提示运势走低、宜守不宜攻，先稳住根基与身边人，静待阳气回生。","凶"],
+[24,"复","坤","震","复：亨。出入无疾，朋来无咎。反复其道，七日来复，利有攸往。","雷在地中，复；先王以至日闭关，商旅不行，后不省方。","一阳来复之卦。梦主转机初现、旧友旧事回归，宜顺势重启，但初复之阳尚弱，宜静养蓄势。","吉"],
+[25,"无妄","乾","震","无妄：元亨利贞。其匪正有眚，不利有攸往。","天下雷行，物与无妄；先王以茂对时，育万物。","真实无妄之卦。梦提示顺其自然、守正而行则吉，心存侥幸走捷径反而招灾。","平"],
+[26,"大畜","艮","乾","大畜：利贞，不家食吉，利涉大川。","天在山中，大畜；君子以多识前言往行，以畜其德。","大积蓄之卦。梦主厚积薄发，宜读书积累、走出舒适圈去历练，蓄满了再渡大川。","吉"],
+[27,"颐","艮","震","颐：贞吉。观颐，自求口实。","山下有雷，颐；君子以慎言语，节饮食。","颐养之卦，主饮食与言语。梦提示注意吃喝作息、谨言慎行，靠自己谋生养身最踏实。","平"],
+[28,"大过","兑","巽","大过：栋桡，利有攸往，亨。","泽灭木，大过；君子以独立不惧，遁世无闷。","栋梁弯曲、非常之时。梦提示压力超载，宜独立担当、果断调整结构，硬撑则折。","平"],
+[29,"坎","坎","坎","习坎：有孚，维心亨，行有尚。","水洊至，习坎；君子以常德行，习教事。","重险之卦，水流不息。梦提示身处困境或情绪低谷，唯有守信念、一步一步趟过去，忌慌乱。","凶"],
+[30,"离","离","离","离：利贞，亨。畜牝牛，吉。","明两作，离；大人以继明照于四方。","光明依附之卦。梦主被看见、灵感迸发，宜依托正道与平台发光，柔顺守正则吉。","吉"],
+[31,"咸","兑","艮","咸：亨，利贞，取女吉。","山上有泽，咸；君子以虚受人。","感应交感之卦。梦主心动与缘分，宜虚心感受、真诚回应，感情与合作都讲究一个「感」字。","吉"],
+[32,"恒","震","巽","恒：亨，无咎，利贞，利有攸往。","雷风，恒；君子以立不易方。","恒久之卦。梦提示贵在坚持与稳定，认准方向长期做下去，频繁改弦易辙则无成。","吉"],
+[33,"遁","乾","艮","遁：亨，小利贞。","天下有山，遁；君子以远小人，不恶而严。","退避之卦。梦提示适时抽身、远离消耗你的人事，退不是输，是保存实力。","平"],
+[34,"大壮","震","乾","大壮：利贞。","雷在天上，大壮；君子以非礼弗履。","声势壮大之卦。梦主力量正盛，宜守正行事，非礼勿动，壮而能止才长久。","吉"],
+[35,"晋","离","坤","晋：康侯用锡马蕃庶，昼日三接。","明出地上，晋；君子以自昭明德。","晋升前进之卦，旭日东升。梦主事业上升、得赏识，宜主动展现才华，光明磊落。","吉"],
+[36,"明夷","坤","离","明夷：利艰贞。","明入地中，明夷；君子以莅众，用晦而明。","光明受伤之卦。梦提示时运晦暗、才华暂被遮蔽，宜韬光养晦、守正待时，莫与环境硬碰。","凶"],
+[37,"家人","巽","离","家人：利女贞。","风自火出，家人；君子以言有物而行有恒。","家庭之卦。梦提示重心回到家人与内在秩序，言行有信、内外有别，家和则事兴。","吉"],
+[38,"睽","离","兑","睽：小事吉。","上火下泽，睽；君子以同而异。","乖离分歧之卦。梦提示与人意见相左，宜求同存异、先做小事，大事暂缓，异中求通。","平"],
+[39,"蹇","坎","艮","蹇：利西南，不利东北。利见大人，贞吉。","山上有水，蹇；君子以反身修德。","艰难跋行之卦。梦提示前路有阻，宜绕行、求助贵人、反省自身，硬闯东北方则困。","平"],
+[40,"解","震","坎","解：利西南，无所往，其来复吉。有攸往，夙吉。","雷雨作，解；君子以赦过宥罪。","解脱缓解之卦，雷雨交作而郁结得解。梦主压力释放、误会冰释，宜宽恕放下、趁早行动。","吉"],
+[41,"损","艮","兑","损：有孚，元吉，无咎，可贞，利有攸往。曷之用？二簋可用享。","山下有泽，损；君子以惩忿窒欲。","减损之卦。梦提示宜做减法：节欲、戒怒、舍弃不必要的消耗，损下益上反而大吉。","平"],
+[42,"益","巽","震","益：利有攸往，利涉大川。","风雷，益；君子以见善则迁，有过则改。","增益之卦，风雷相助。梦主得助力、宜进取渡难关，见善则学、有过则改，益上加益。","吉"],
+[43,"夬","兑","乾","夬：扬于王庭，孚号有厉，告自邑，不利即戎，利有攸往。","泽上于天，夬；君子以施禄及下，居德则忌。","决断决裂之卦。梦提示到了摊牌做决定的时候，宜光明正大宣布，但忌动粗斗狠。","平"],
+[44,"姤","乾","巽","姤：女壮，勿用取女。","天下有风，姤；后以施命诰四方。","不期而遇之卦，一阴初生。梦提示有意外的人事闯入，宜谨慎甄别，防微杜渐，莫被表象迷惑。","平"],
+[45,"萃","兑","坤","萃：亨。王假有庙，利见大人，亨，利贞。用大牲吉，利有攸往。","泽上于地，萃；君子以除戎器，戒不虞。","荟萃聚集之卦。梦主人气汇聚、宜聚会合作见贵人，但人多须防意外，提前有备。","吉"],
+[46,"升","坤","巽","升：元亨，用见大人，勿恤，南征吉。","地中生木，升；君子以顺德，积小以高大。","上升之卦，地中生木。梦主稳步晋升，宜顺势拜访贵人、积小成大，不必忧虑。","吉"],
+[47,"困","兑","坎","困：亨，贞，大人吉，无咎。有言不信。","泽无水，困；君子以致命遂志。","困顿之卦，泽中无水。梦提示一时受困、说了没人信，宜守志沉默做事，以行动自证。","凶"],
+[48,"井","坎","巽","井：改邑不改井，无丧无得，往来井井。汔至亦未繘井，羸其瓶，凶。","木上有水，井；君子以劳民劝相。","水井之卦，主恒常滋养。梦提示守住根本与一技之长，源源不断；做事忌半途而废、功亏一篑。","平"],
+[49,"革","兑","离","革：巳日乃孚，元亨利贞，悔亡。","泽中有火，革；君子以治历明时。","变革之卦，水火相息。梦主求变之心已熟，宜顺时革新、取信于人，变则通。","吉"],
+[50,"鼎","离","巽","鼎：元吉，亨。","木上有火，鼎；君子以正位凝命。","鼎器之卦，主革故鼎新、养贤任能。梦主新格局成型，宜端正位置、凝聚人心，大吉。","吉"],
+[51,"震","震","震","震：亨。震来虩虩，笑言哑哑。震惊百里，不丧匕鬯。","洊雷，震；君子以恐惧修省。","震动之卦，雷声叠至。梦提示有突发消息或惊吓，临危不乱、事后反省，反而转安。","平"],
+[52,"艮","艮","艮","艮其背，不获其身，行其庭，不见其人，无咎。","兼山，艮；君子以思不出其位。","静止之卦，重山叠立。梦提示宜停一停、守本分、止欲念，当止则止，静中生慧。","平"],
+[53,"渐","巽","艮","渐：女归吉，利贞。","山上有木，渐；君子以居贤德善俗。","渐进之卦，鸿雁渐飞。梦主循序渐进、婚嫁合作皆宜按部就班，急进则败。","吉"],
+[54,"归妹","震","兑","归妹：征凶，无攸利。","泽上有雷，归妹；君子以永终知敝。","归妹之卦，位置不正。梦提示关系或合作中名分未定，宜看清长远利弊，冲动行事则凶。","凶"],
+[55,"丰","震","离","丰：亨，王假之，勿忧，宜日中。","雷电皆至，丰；君子以折狱致刑。","丰盛盛大之卦，如日中天。梦主运势鼎盛，宜把握高光时刻，但盛极思衰，居安思危。","吉"],
+[56,"旅","离","艮","旅：小亨，旅贞吉。","山上有火，旅；君子以明慎用刑，而不留狱。","旅途之卦。梦主奔波漂泊、心无定所，宜柔顺谨慎、轻装简行，小事可成。","平"],
+[57,"巽","巽","巽","巽：小亨，利有攸往，利见大人。","随风，巽；君子以申命行事。","顺入之卦，随风而行。梦提示宜柔顺渗透、反复申明，借势而行，见贵人吉。","吉"],
+[58,"兑","兑","兑","兑：亨，利贞。","丽泽，兑；君子以朋友讲习。","喜悦之卦，两泽相连。梦主心情愉悦、人缘佳，宜与朋友交流切磋，言语带喜。","吉"],
+[59,"涣","巽","坎","涣：亨。王假有庙，利涉大川，利贞。","风行水上，涣；先王以享于帝，立庙。","涣散之卦，风行水上。梦提示人心或局面趋于分散，宜凝聚共识、借助仪式感与信念收拢。","平"],
+[60,"节","坎","兑","节：亨。苦节不可贞。","泽上有水，节；君子以制数度，议德行。","节制之卦。梦提示宜定规矩、节开支欲望，但过分苦节反伤身心，适度为宜。","平"],
+[61,"中孚","巽","兑","中孚：豚鱼吉，利涉大川，利贞。","泽上有风，中孚；君子以议狱缓死。","诚信之卦，心中诚信感通万物。梦主以诚待人则吉，宜坦诚沟通，连豚鱼都能感化。","吉"],
+[62,"小过","震","艮","小过：亨，利贞。可小事，不可大事。飞鸟遗之音，不宜上宜下，大吉。","山上有雷，小过；君子以行过乎恭，丧过乎哀，用过乎俭。","小有过越之卦。梦提示宜低调谦恭、做小事不宜大事，宁可过分谨慎，不可张扬。","平"],
+[63,"既济","坎","离","既济：亨小，利贞。初吉终乱。","水在火上，既济；君子以思患而豫防之。","事已成之卦，水火相济。梦主事情已成大半，初吉而终须防乱，宜居安思危、善始善终。","平"],
+[64,"未济","离","坎","未济：亨。小狐汔济，濡其尾，无攸利。","火在水上，未济；君子以慎辨物居方。","事未成之卦，火在水上。梦提示临门一脚未稳，如小狐渡河湿了尾，宜谨慎分辨、摆正位置再渡。","平"]
+];
+/* 八卦：先天数与爻象（自下而上，1=阳爻 0=阴爻） */
+const TRIGRAM_BY_NUM = ["", "乾", "兑", "离", "震", "巽", "坎", "艮", "坤"];
+const TRIGRAM_LINES = { "乾":[1,1,1], "兑":[1,1,0], "离":[1,0,1], "震":[1,0,0], "巽":[0,1,1], "坎":[0,1,0], "艮":[0,0,1], "坤":[0,0,0]};
+const TRIGRAM_NATURE = { "乾":"天", "兑":"泽", "离":"火", "震":"雷", "巽":"风", "坎":"水", "艮":"山", "坤":"地"};
+const HOUR_BRANCHES = ["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+
+function hexagramLines(h) { return TRIGRAM_LINES[h[3]].concat(TRIGRAM_LINES[h[2]]);}
+function findHexagram(upper, lower) {
+for (const h of HEXAGRAMS) if (h[2] === upper && h[3] === lower) return h;
+return null;
+}
+function trigramNameByLines(lines) {
+for (const name in TRIGRAM_LINES) {
+const t = TRIGRAM_LINES[name];
+if (t[0] === lines[0] && t[1] === lines[1] && t[2] === lines[2]) return name;
+}
+return null;
+}
+/* 梅花易数起卦：上卦=起卦数÷8余数，下卦=(起卦数+时辰数)÷8余数，动爻=(起卦数+时辰数)÷6余数（余0取8/6） */
+function divine(text, date, userNum) {
+const charCount = Array.from(String(text || "").replace(/\s/g, "")).length;
+const d = date instanceof Date? date: new Date();
+const branchIdx = Math.floor(((d.getHours() + 1) % 24) / 2); // 0=子 … 11=亥
+const hourNum = branchIdx + 1;
+const extra = (userNum && isFinite(userNum) && userNum > 0)? Math.floor(userNum): 0;
+const seedNum = charCount + extra;
+const upperNum = seedNum % 8 === 0? 8: seedNum % 8;
+const lowerNum = (seedNum + hourNum) % 8 === 0? 8: (seedNum + hourNum) % 8;
+const dongYao = (seedNum + hourNum) % 6 === 0? 6: (seedNum + hourNum) % 6;
+const ben = findHexagram(TRIGRAM_BY_NUM[upperNum], TRIGRAM_BY_NUM[lowerNum]);
+const lines = hexagramLines(ben);
+const changed = lines.slice();
+changed[dongYao - 1] = changed[dongYao - 1] === 1? 0: 1;
+const zhi = findHexagram(trigramNameByLines(changed.slice(3, 6)), trigramNameByLines(changed.slice(0, 3)));
+const method = "梅花易数起卦：梦境字数 " + charCount + (extra? " + 心中数字 " + extra: "") +
+" = 起卦数 " + seedNum + "，÷8 余 " + upperNum + " 为上卦（" + TRIGRAM_BY_NUM[upperNum] + "）；" +
+"起卦数 + " + HOUR_BRANCHES[branchIdx] + "时（" + hourNum + "）= " + (seedNum + hourNum) +
+"，÷8 余 " + lowerNum + " 为下卦（" + TRIGRAM_BY_NUM[lowerNum] + "），÷6 余 " + dongYao + " 为动爻（第" + dongYao + "爻）。" +
+"同一梦境、同一时辰起卦结果可复现。";
+return { charCount: charCount, hourBranch: HOUR_BRANCHES[branchIdx], hourNum: hourNum, extra: extra,
+seedNum: seedNum, upperNum: upperNum, lowerNum: lowerNum, dongYao: dongYao, ben: ben, zhi: zhi, method: method};
+}
+function luckClass(luck) { return luck === "吉"? "ji": (luck === "凶"? "xiong": "ping");}
+function guaFigureHtml(lines, dongYao) {
+let html = "";
+for (let i = 5; i >= 0; i--) {
+const yang = lines[i] === 1;
+const dong = dongYao === i + 1;
+html += '<div class="yao ' + (yang? "yang": "yin") + (dong? " dong": "") + '">' +
+'<div class="line">' + (yang? '<div class="seg"></div>': '<div class="seg"></div><div class="seg"></div>') + "</div>" +
+'<div class="yao-tag">' + (dong? "动爻": "") + "</div></div>";
+}
+return html;
+}
+function guaOneHtml(h, title, dongYao) {
+return '<div class="gua-one"><div class="gua-name">' + title + " · 第" + h[0] + "卦 " + escapeHtml(h[1]) + "卦" +
+'<span class="lucktag ' + luckClass(h[7]) + '">' + h[7] + '</span></div>' +
+'<div class="gua-sub">' + escapeHtml(h[2]) + "上" + escapeHtml(h[3]) + "下 · " +
+TRIGRAM_NATURE[h[2]] + TRIGRAM_NATURE[h[3]] + "之象</div>" +
+guaFigureHtml(hexagramLines(h), dongYao) +
+'<div class="gua-text"><span class="orig"><b>卦辞</b> ' + escapeHtml(h[4]) + "</span><br>" +
+'<span class="orig"><b>象曰</b> ' + escapeHtml(h[5]) + "</span><br>" + escapeHtml(h[6]) + "</div></div>";
+}
+function renderDivinationHtml(div) {
+return '<div class="gua-box"><div class="gua-head">☯ 易经卦象 · 梅花易数</div>' +
+'<div class="gua-method">' + escapeHtml(div.method) + "</div>" +
+'<div class="gua-pair">' + guaOneHtml(div.ben, "本卦", div.dongYao) +
+'<div class="gua-arrow">→</div>' + guaOneHtml(div.zhi, "之卦", 0) + "</div>" +
+'<div class="gua-text" style="margin-top:14px">本卦看当下处境，动爻（第' + div.dongYao +
+"爻，金红高亮）是变化的枢纽，之卦看事情发展的趋向：由「" + escapeHtml(div.ben[1]) + "」而「" +
+escapeHtml(div.zhi[1]) + "」。传统文化内容，仅供娱乐参考。</div></div>";
+}
+function divinationPlainText(div) {
+const b = div.ben, z = div.zhi;
+return "" + div.method + "\n" +
+"本卦：第" + b[0] + "卦 " + b[1] + "卦（" + b[2] + "上" + b[3] + "下，吉凶倾向：" + b[7] + "）卦辞：" + b[4] + " 象曰：" + b[5] + " 白话：" + b[6] + "\n" +
+"动爻：第" + div.dongYao + "爻。\n" +
+"之卦：第" + z[0] + "卦 " + z[1] + "卦（" + z[2] + "上" + z[3] + "下，吉凶倾向：" + z[7] + "）卦辞：" + z[4] + " 象曰：" + z[5] + " 白话：" + z[6];
+}
+
+/* ============ v3 周公解梦：断语补全 + 意象扩充（总计 60+ 类） ============ */
+/* 为原 36 类意象补「周公断语 + 吉凶」 */
+const ZHOU_GONG = {
+  "飞翔": ["周公曰：梦见飞翔，主志向高远、事业腾达；飞得稳者，名利双收，吉。", "吉"],
+  "掉牙": ["周公曰：梦见掉牙，主家宅不宁、口舌是非，宜谨言慎行，凶中带防。", "凶"],
+  "被追赶": ["周公曰：梦见被追赶，主有事缠身、压力临头；逃脱者，化险为夷。", "平"],
+  "坠落": ["周公曰：梦见坠落，主根基不稳、谋事多阻；落地无伤者，虚惊一场。", "凶"],
+  "大海": ["周公曰：梦见大海，主胸怀宽广、财运亨通；海平浪静者，吉。", "吉"],
+  "水与雨": ["周公曰：梦见清水，主财运将至；梦见下雨，主忧愁得解、农事丰收，吉。", "吉"],
+  "火": ["周公曰：梦见火起，主家业兴旺、名声大噪；火势失控者，防口舌官非。", "平"],
+  "考试": ["周公曰：梦见考试，主功名在望；答卷顺利者，金榜题名，吉。", "吉"],
+  "迟到与错过": ["周公曰：梦见迟到错过，主机遇易失，宜早做决断，迟则生变。", "平"],
+  "蛇": ["周公曰：梦见蛇，主财运与贵人；蛇不咬人者，大吉；被蛇咬者，防小人。", "吉"],
+  "猫": ["周公曰：梦见猫，主有小人暗中窥伺，亦主家宅安宁，宜明辨亲疏。", "平"],
+  "狗": ["周公曰：梦见狗，主朋友忠诚、家宅平安；狗吠咬人者，防口舌。", "吉"],
+  "雪": ["周公曰：梦见下雪，主丰年将至、忧愁消散，瑞雪兆丰年，吉。", "吉"],
+  "桥": ["周公曰：梦见过桥，主事业有成、渡过难关；桥断者，谋事多阻。", "吉"],
+  "门": ["周公曰：梦见开门，主机遇临门；梦见关门，主宜守不宜攻。", "平"],
+  "镜子": ["周公曰：梦见照镜，主自省自知；镜明者吉，镜碎者防破财口舌。", "平"],
+  "迷路": ["周公曰：梦见迷路，主前途迷茫、贵人未至，宜静待时机。", "平"],
+  "婚礼": ["周公曰：梦见婚礼，主喜事临门、合作可成，未婚者主姻缘将至，吉。", "吉"],
+  "逝去的亲人": ["周公曰：梦见逝去亲人，主思念成梦、祖先庇佑，宜祭扫尽孝，吉。", "吉"],
+  "金钱": ["周公曰：梦见捡钱，主意外之财；梦见丢钱，反主破财须防。", "吉"],
+  "手机丢失": ["周公曰：梦见失物，主与人失联之忧，宜主动联络亲友，防错过要事。", "平"],
+  "裸露": ["周公曰：梦见裸露，主名誉受损之忧，宜谨言慎行、保全颜面。", "平"],
+  "驾驶": ["周公曰：梦见驾车，主前程在握；刹车失灵者，防失控之险，宜缓行。", "平"],
+  "电梯与楼梯": ["周公曰：梦见上楼，主步步高升；梦见下楼，主运势回落，宜守。", "平"],
+  "山": ["周公曰：梦见登山，主志向远大；登顶者，功成名就，吉。", "吉"],
+  "月亮": ["周公曰：梦见明月，主团圆美满、贵人相助；月缺者，防离别。", "吉"],
+  "星空": ["周公曰：梦见星空，主前程光明；流星划过，主愿望将成，吉。", "吉"],
+  "血": ["周公曰：梦见流血，主破财伤身之忧，宜休养调息，防意外。", "凶"],
+  "头发": ["周公曰：梦见剪发，主除旧布新；梦见掉发，主烦恼缠身，宜宽心。", "平"],
+  "鞋": ["周公曰：梦见新鞋，主新程开启；鞋破丢失者，主根基动摇，宜稳。", "平"],
+  "房子与家": ["周公曰：梦见新房，主家业兴旺；梦见老家，主思乡念旧、宜探亲。", "吉"],
+  "学校": ["周公曰：梦见学校，主学业功名、旧友重逢，宜温故知新，吉。", "吉"],
+  "医院": ["周公曰：梦见医院，主身体需调养、亲人健康，宜体检休养。", "平"],
+  "婴儿": ["周公曰：梦见婴儿，主新生命新希望、家宅添喜，大吉。", "吉"],
+  "冲突": ["周公曰：梦见战争冲突，主内心交战、外有纷争，宜和为贵。", "平"],
+  "鬼怪": ["周公曰：梦见鬼怪，主心中有惧、阴气缠身，宜行善积德、晒晒太阳。", "凶"]
+};
+for (const d of DICT) {
+  const zg = ZHOU_GONG[d[1]];
+  if (zg) { d[4] = zg[0]; d[5] = zg[1]; }
+}
+/* 新增意象（现代解读 + 周公断语 + 吉凶）：[关键词, 意象名, 现代解读, 绘画元素, 周公断语, 吉凶] */
+DICT.push(
+  [["太阳","日出","阳光"], "太阳", "太阳是活力、父亲与权威的象征。梦见旭日东升，多出现在低谷将过、信心回升的时候；烈日当头则提示你正被目光聚焦。", "a rising sun over golden fields", "周公曰：梦见太阳，主光明磊落、事业如日中天，大吉。", "吉"],
+  [["彩虹"], "彩虹", "彩虹是风雨后的希望与和解。梦见彩虹，常意味着一段艰难时期接近尾声，或心里有个美好的期待正在成形。", "a rainbow arching over a valley after rain", "周公曰：梦见彩虹，主否极泰来、喜事临门，吉。", "吉"],
+  [["龙"], "龙", "龙在东方是力量、尊贵与机遇的化身。梦见龙多与野心和贵人有关，是潜意识在说：你准备好迎接更大的舞台了。", "a majestic Chinese dragon among clouds", "周公曰：梦见龙，主贵人扶持、飞黄腾达，大吉。", "吉"],
+  [["凤凰","凤"], "凤凰", "凤凰象征重生与高洁。梦见凤凰，常出现在你想彻底改变形象或生活状态的阶段，是「浴火重生」的信号。", "a phoenix rising in golden flames", "周公曰：梦见凤凰，主吉祥如意、姻缘美满，大吉。", "吉"],
+  [["鱼","钓鱼","鲤鱼"], "鱼", "鱼与丰盛、潜意识的宝藏有关。梦见鱼游得欢，说明内心资源充足；钓鱼则是在等待机会上钩。", "koi fish swimming in a clear pond", "周公曰：梦见鱼，主年年有余、财运亨通；钓得大鱼者，大吉。", "吉"],
+  [["鸟","小鸟","飞鸟"], "鸟", "鸟是消息、自由与灵感的使者。梦见鸟鸣，多是心里有话想说或有好消息在路上。", "birds flying across a dawn sky", "周公曰：梦见鸟，主喜讯将至、自由自在，吉。", "吉"],
+  [["花","开花","花园","玫瑰","桃花"], "花", "花象征美好、爱情与绽放的时机。梦见花开，说明某件事或感情正进入最好的阶段；花谢则提示珍惜当下。", "a garden of blooming flowers in spring", "周公曰：梦见花开，主桃花运旺、喜事临门，吉。", "吉"],
+  [["树","森林","大树","树林"], "树木", "树是成长与根基的意象。枝繁叶茂说明根基稳固、家族兴旺；枯树则提示某段关系或计划需要滋养。", "an ancient tree with lush canopy", "周公曰：梦见大树，主根基稳固、子孙兴旺，吉。", "吉"],
+  [["水果","苹果","桃子","葡萄","西瓜"], "水果", "水果是收获与甜美的象征。梦见吃水果，多是努力开始有回报、生活尝到甜头的时候。", "ripe fruits on a wooden table", "周公曰：梦见水果，主收获丰盛、生活甜美，吉。", "吉"],
+  [["吃饭","宴席","聚餐","酒席"], "宴席", "吃饭是滋养与社交的意象。梦见丰盛宴席，说明你渴望被滋养、被接纳，或人际关系正热络。", "a warm banquet table with friends", "周公曰：梦见宴席，主人缘兴旺、衣食无忧，吉。", "吉"],
+  [["喝酒","醉酒","酒"], "酒", "酒象征放松、真情流露与失控的边缘。梦见小酌是情谊，梦见烂醉则提示某件事让你想逃避。", "a cup of wine under the moon", "周公曰：梦见饮酒，主朋友相聚；醉酒失态者，防口舌是非。", "平"],
+  [["衣服","穿衣","新衣","裙子"], "衣服", "衣服是你呈现给世界的形象。梦见新衣是想以新面貌示人；衣服破损或不合身，则提示在某场合觉得不自在。", "elegant clothes hanging in soft light", "周公曰：梦见新衣，主身份提升、喜事临门，吉。", "吉"],
+  [["钥匙"], "钥匙", "钥匙是解决问题的关键与权限。梦见找到钥匙，说明困扰你的事即将有解；丢钥匙则提示一时找不到门路。", "an antique key glowing in darkness", "周公曰：梦见钥匙，主难题得解、贵人指点，吉。", "吉"],
+  [["厕所","找厕所","卫生间"], "厕所", "找厕所是高频梦，多与「想释放却找不到出口」有关：情绪、压力或生理需求都在找出口，也常是膀胱在报警。", "a door with a glowing sign in a corridor", "周公曰：梦见厕所，主排忧解难；找不到者，主心事难言。", "平"],
+  [["洗澡","沐浴","淋浴"], "洗澡", "洗澡是净化与重生的意象。梦见痛快洗澡，说明你想洗掉疲惫与旧事，重新开始。", "steam and warm water in morning light", "周公曰：梦见洗澡，主洗去晦气、身心康健，吉。", "吉"],
+  [["游泳","泳池"], "游泳", "游泳是在情绪之海中自如行动。游得畅快说明你与情绪相处融洽；呛水挣扎则提示被情绪淹没。", "swimming in crystal clear water", "周公曰：梦见游泳，主如鱼得水、事业顺遂，吉。", "吉"],
+  [["庄稼","种地","田地","麦田","稻田"], "田地", "田地是耕耘与回报的象征。梦见绿油油的庄稼，说明你的付出正在生长；荒田则提示需要重新投入。", "golden wheat fields under blue sky", "周公曰：梦见庄稼，主五谷丰登、劳有所获，大吉。", "吉"],
+  [["棺材"], "棺材", "棺材在解梦里常是反义：棺与「官」「关」谐音，传统多主升官发财；心理学上它象征一段旧生活的结束与封存。", "an old wooden chest in soft light", "周公曰：梦见棺材，主升官发财、旧事了结，吉。", "吉"],
+  [["坟墓","墓地","上坟"], "坟墓", "坟墓象征被埋藏的记忆与告别。梦见坟墓，常是心里有件事还没真正放下，需要一次正式的告别。", "a quiet cemetery with white flowers", "周公曰：梦见坟墓，主思念先人、宜祭扫尽孝，防小人。", "平"],
+  [["唱歌","歌声"], "唱歌", "唱歌是表达与释放。梦见放声歌唱，说明你有话想说、有情绪想抒发，且渴望被听见。", "singing under stage lights", "周公曰：梦见唱歌，主心情愉悦、名声远播，吉。", "吉"],
+  [["跳舞","舞蹈"], "跳舞", "跳舞是身体与节奏的自由。梦见跳舞多与快乐、吸引力有关，也提示你想挣脱日常的束缚。", "dancing gracefully in flowing dress", "周公曰：梦见跳舞，主喜事临门、人缘兴旺，吉。", "吉"],
+  [["读书","看书","写字","书"], "读书", "读书是求知与内省。梦见读书写字，说明你正在吸收新东西，或想通过学习改变处境。", "reading a book by a window", "周公曰：梦见读书，主学业进步、功名有望，吉。", "吉"],
+  [["刀","剑","武器","枪"], "刀剑", "刀剑是攻击性、决断与防卫的象征。梦见持刀剑，说明你正准备捍卫什么；被刀剑所伤则提示言语伤人。", "a gleaming sword in moonlight", "周公曰：梦见刀剑，主权威与决断；伤人者防官非，防身者吉。", "平"],
+  [["警察"], "警察", "警察象征规则、良知与秩序。梦见警察，多是心里有个声音在提醒你守规矩，或渴望被保护。", "a police officer standing in morning light", "周公曰：梦见警察，主官非口舌须防，亦主贵人解围。", "平"],
+  [["小偷","偷东西","被偷"], "小偷", "梦见被偷，是怕失去重要之物：时间、机会、感情或安全感。偷东西则提示心里有不劳而获的念头在作祟。", "a shadow slipping through a window", "周公曰：梦见小偷，主防破财失物，宜看管好财物门户。", "凶"],
+  [["陌生人"], "陌生人", "陌生人常是你未被认识的那部分自己。他的样子和态度，往往藏着你压抑的特质或潜在的可能。", "a stranger in a misty street", "周公曰：梦见陌生人，主有新缘分新机遇，宜以诚相待。", "平"],
+  [["朋友","同学聚会"], "朋友", "梦见朋友，多与支持感和归属感有关。梦里朋友的态度，往往是你对这段关系真实感受的投影。", "old friends laughing together", "周公曰：梦见朋友，主贵人相助、友谊长存，吉。", "吉"],
+  [["父母","爸爸","妈妈","父亲","母亲"], "父母", "父母是根源与权威的象征。梦见父母，多与安全感、责任或未说出口的话有关，醒来不妨打个电话。", "parents waiting at a warm doorway", "周公曰：梦见父母，主家宅平安、宜尽孝心，吉。", "吉"],
+  [["船","坐船","轮船"], "船", "船是人生航程的载体。船行平稳说明方向对了；船遇风浪则提示旅途或事业正经历波折。", "a boat sailing on calm waters", "周公曰：梦见乘船，主一帆风顺、事业远航，吉。", "吉"],
+  [["飞机","坐飞机"], "飞机", "飞机是快速上升与远行的意象。梦见起飞多与野心和新计划有关；飞机颠簸则提示对失控的担忧。", "an airplane taking off into sunset", "周公曰：梦见飞机，主飞黄腾达、远行有利，吉。", "吉"],
+  [["火车","高铁","地铁"], "火车", "火车是沿既定轨道的人生进程。赶上火车是跟上节奏，错过则怕掉队——它问的是你对人生进度的焦虑。", "a train speeding through countryside", "周公曰：梦见火车，主前程顺遂、按部就班，吉。", "吉"],
+  [["电脑","手机坏","屏幕"], "电脑", "电脑象征工作与信息处理。梦见电脑故障，多是工作压力与怕出错的焦虑在梦里加班。", "a glowing computer screen at night", "周公曰：梦见电脑，主工作繁忙，宜劳逸结合、防小人暗算。", "平"],
+  [["礼物","送礼","收到礼物"], "礼物", "礼物是被爱与惊喜的象征。收到礼物说明你渴望被惦记；送礼则提示你想修复或表达什么。", "a beautifully wrapped gift box", "周公曰：梦见礼物，主喜事临门、人缘兴旺，吉。", "吉"],
+  [["水井","井口","打井"], "水井", "井是深层资源与内在源泉。井水清澈说明内在丰盈；枯井则提示精力透支，需要补给。", "an old stone well with clear water", "周公曰：梦见水井，主财源不断、家宅兴旺，吉。", "吉"],
+  [["梯子","爬梯"], "梯子", "梯子是向上攀登的工具。梦见爬梯，说明你正一步步接近目标；梯子晃动则提示根基或信心不足。", "a ladder reaching toward the sky", "周公曰：梦见梯子，主步步高升、贵人提携，吉。", "吉"],
+  [["哭泣","大哭","眼泪"], "哭泣", "梦里哭泣是情绪的释放阀。哭醒的梦往往是好事：白天忍住的眼泪，梦里替你流了。", "tears turning into morning dew", "周公曰：梦见哭泣，主忧愁得解、哭后有喜，吉。", "吉"],
+  [["买东西","购物","逛街"], "购物", "购物是选择与欲望的意象。梦见买买买，多与补偿心理有关：心里有个缺口想用东西填。", "a lively market street at dusk", "周公曰：梦见购物，主财运流通，宜量入为出、防冲动消费。", "平"]
+);
+function zhougongHtml(f) {
+  if (!f[4]) return "";
+  return '<div class="zhougong">' + escapeHtml(f[4]) +
+    (f[5] ? '<span class="lucktag ' + luckClass(f[5]) + '">' + f[5] + "</span>" : "") + "</div>";
+}
+
 const MOODS = [
   [["怕","害怕","恐惧","吓","慌","紧张","焦虑","哭","难过","伤心"], "焦虑", "这个梦的底色是焦虑。别急着压下去，焦虑的梦往往在指出一件你白天回避的事，写下来、拆小步，它就会安静很多。"],
   [["开心","高兴","笑","幸福","温暖","舒服","轻松","自由"], "愉悦", "这个梦带着愉悦感，是潜意识在给你充电。记住梦里的画面，它是你内心真正想要的生活的样子。"],
@@ -502,7 +773,7 @@ const CLOSINGS = [
   "记住：梦里你怎么应对，比梦到什么更重要。那正是你白天应对生活的方式。"
 ];
 
-function localAnalyze(text) {
+function localAnalyze(text, div) {
   const found = DICT.filter(function (d) { return d[0].some(function (k) { return text.indexOf(k) !== -1; }); });
   const seed = hashCode(text);
   let moodName = "平静", moodText = "这个梦的情绪比较平静，像潜意识的一次日常整理。平静的梦往往说明你最近状态稳，值得珍惜。";
@@ -521,36 +792,51 @@ function localAnalyze(text) {
   const promptText = "Dreamlike surreal illustration: " + elements + ", ethereal atmosphere, soft moonlight, deep blue and gold palette, cinematic composition, highly detailed digital painting --ar 16:9\n\n中文版：梦境超现实插画，" + (found.length ? found.map(function (f) { return f[1]; }).join("、") : "奇幻梦境") + "，空灵氛围，柔和月光，深蓝与金色配色，电影感构图，高细节数字绘画，16:9";
   const luck = 55 + (seed % 45);
 
-  let md = "## 综合解读\n\n" + summary + "\n\n## 意象拆解\n\n";
+  let md = "## 综合解读（现代视角）\n\n" + summary + "\n\n## 意象拆解\n\n";
   if (found.length) {
-    md += found.map(function (f) { return "- **" + f[1] + "** — " + f[2]; }).join("\n");
+    md += found.map(function (f) {
+      return "- **" + f[1] + "**" + (f[5] ? "（" + f[5] + "）" : "") + " — " + f[2] +
+        (f[4] ? "\n  > " + f[4] : "");
+    }).join("\n");
   } else {
     md += "没有匹配到常见意象，试着把梦写得更具体些：场景、人物、发生了什么。";
+  }
+  if (found.length) {
+    md += "\n\n## 周公解梦\n\n" + found.map(function (f) { return "> " + (f[4] || ""); }).join("\n\n");
+  }
+  if (div) {
+    md += "\n\n## 易经卦象（梅花易数）\n\n" + divinationPlainText(div) +
+      "\n\n本卦「" + div.ben[1] + "」看当下：" + div.ben[6] +
+      "动爻在第" + div.dongYao + "爻，是变化的枢纽；之卦「" + div.zhi[1] + "」看趋向：" + div.zhi[6] +
+      "传统文化内容，仅供娱乐参考。";
   }
   md += "\n\n## 情绪基调\n\n" + moodText;
 
   const tags = found.slice(0, 4).map(function (f) { return f[1]; });
+  if (div) { tags.push("本卦 · " + div.ben[1]); tags.push("之卦 · " + div.zhi[1]); }
   tags.push("情绪基调 · " + moodName);
-  return { markdown: md, summary: summary, tags: tags, luck: luck, promptText: promptText };
+  return { markdown: md, summary: summary, tags: tags, luck: luck, promptText: promptText, found: found };
 }
 
 
 /* ============ 真 AI：流式调用 OpenAI 兼容接口 ============ */
 const SYSTEM_PROMPT = [
-"你是一位专业而温暖的梦境解析师，融合荣格分析心理学、现代睡眠科学与东方解梦传统，为梦者解析梦境。",
+"你是一位专业而温暖的梦境解析师，融合荣格分析心理学、现代睡眠科学、周公解梦与易经卦象，为梦者解析梦境。用户消息中会附带本地起卦结果（梅花易数本卦、动爻、之卦、卦辞象辞）与命中的周公解梦断语，请把它们作为解析依据之一：卦象看处境与趋向，周公断语看传统吉凶，两者都要与现代心理学视角互相印证，不要生搬硬套、不要断言吉凶，注明传统文化仅供参考。",
 "你的解析要有洞察、不说套话、不吓唬人；不做吉凶预言，不做医疗或心理诊断；把梦和梦者的现实生活、情绪状态联系起来，给出可落地的觉察。",
 "请用中文输出，严格按以下 Markdown 结构（用 ## 二级标题）：",
 "## 综合解读",
 "先用 2-4 句话点出这个梦的核心主题与整体走向，像一位懂他的朋友在说话。",
 "## 意象拆解",
 "逐个拆解梦中的关键意象（人物、场景、物品、动作），用列表呈现，每条先加粗意象名，再讲它通常象征什么、放在这个梦里意味着什么。",
+"## 易经卦象解读",
+"单独成段：结合附带的本卦、动爻、之卦与卦辞象辞，讲清本卦对应的当下处境、动爻提示的变化枢纽、之卦指向的趋向，并与梦境意象互相印证；引用命中的周公断语时说明其传统说法。语气是参考而非预言。",
 "## 情绪与现实映射",
 "分析梦中的情绪底色，推测它对应梦者现实中哪类处境（工作、关系、自我评价、身体状态等），语气是推测而非断言，多用「可能」「也许」。",
 "## 给梦者的一句话建议",
 "只给一句具体、温和、今天就能做的小建议，用引用块（>）呈现。",
 "## 梦境画提示词",
 "给两段可直接复制到 AI 绘画工具的提示词：先英文版（画面主体、氛围、光影、配色、风格，结尾带 --ar 16:9），再中文版。两段各占一个段落，英文版以 English: 开头，中文版以 中文： 开头。",
-"全文控制在 600-900 字。不要输出结构之外的寒暄或解释。"
+"全文控制在 800-1100 字。不要输出结构之外的寒暄或解释。"
 ].join("\n");
 
 function friendlyError(err, s) {
@@ -662,6 +948,7 @@ badge.className = "badge" + (isAI? "": " local");
 document.getElementById("resultTime").textContent = new Date().toLocaleString("zh-CN", { hour12: false});
 document.getElementById("tags").innerHTML = "";
 document.getElementById("localExtra").innerHTML = "";
+  document.getElementById("guaBox").innerHTML = "";
 document.getElementById("chat").style.display = "none";
 document.getElementById("chatList").innerHTML = "";
 chatMessages = [];
@@ -674,10 +961,13 @@ const text = document.getElementById("dream").value.trim();
 hideError();
 if (!text) { showError("先写下你的梦，哪怕只有一句话。"); return;}
 
+const guaNumVal = parseInt(document.getElementById("guaNum").value, 10);
+const div = divine(text, new Date(), isNaN(guaNumVal) ? 0 : guaNumVal);
 if (!hasKey()) {
-// 本地词典回退
-const body = prepareResult("本地词典解析", false);
-const res = localAnalyze(text);
+// 本地回退：现代意象 + 周公断语 + 易经卦象
+const body = prepareResult("本地解析 · 周易 + 周公 + 词典", false);
+const res = localAnalyze(text, div);
+document.getElementById("guaBox").innerHTML = renderDivinationHtml(div);
 document.getElementById("tags").innerHTML = res.tags.map(function (t) {
 return '<span class="tag">' + escapeHtml(t) + "</span>";
 }).join("");
@@ -686,9 +976,9 @@ document.getElementById("localExtra").innerHTML =
 '<div class="md"><h2>今日幸运指数</h2><div class="luck"><div class="bar"><div class="fill" style="width:' + res.luck + '%"></div></div><div class="num">' + res.luck + "</div></div>" +
 "<h2>把梦画出来</h2><p>复制这段提示词，粘到豆包、即梦、Midjourney 等 AI 绘画工具里，就能生成你的梦境画：</p>" +
 '<div class="prompt-box">' + escapeHtml(res.promptText) + "</div></div>" +
-'<div class="guide">这是<b>本地词典版</b>解析（36 类常见意象匹配）。填入你自己的 API Key（DeepSeek、通义、豆包新用户都有免费额度），即可解锁<b>真 AI 解析</b>：逐段分析你的梦、映射现实处境、还能继续追问。' +
+'<div class="guide">这是<b>本地版</b>解析（60+ 类意象词典 + 周公解梦断语 + 易经六十四卦梅花易数起卦，全部在本地、零成本）。填入你自己的 API Key（DeepSeek、通义、豆包新用户都有免费额度），即可解锁<b>真 AI 解析</b>：逐段分析你的梦、映射现实处境、还能继续追问。' +
 '<br><button class="btn primary" style="margin-top:10px" onclick="toggleSettings(true)">去填 Key，解锁真 AI 版</button></div>';
-current = { dream: text, markdown: res.markdown, summary: res.summary, mode: "本地词典", date: new Date().toISOString()};
+current = { dream: text, markdown: res.markdown, summary: res.summary, mode: "本地周易周公", date: new Date().toISOString(), gua: div.ben[1] + " → " + div.zhi[1], guaText: divinationPlainText(div) };
 saveDiary(current);
 document.getElementById("result").scrollIntoView({ behavior: "smooth"});
 return;
@@ -701,12 +991,23 @@ goBtn.disabled = true;
 goBtn.textContent = "AI 正在读你的梦…";
 const p = PROVIDERS[settings.provider] || PROVIDERS.custom;
 const body = prepareResult("真 AI 解析 · " + p.name, true);
+document.getElementById("guaBox").innerHTML = renderDivinationHtml(div);
+const localRes = localAnalyze(text, div);
+document.getElementById("tags").innerHTML = localRes.tags.map(function (t) {
+  return '<span class="tag">' + escapeHtml(t) + "</span>";
+}).join("");
 body.innerHTML = '<p class="thinking">正在连接 ' + escapeHtml(p.name) + '，解析师翻开了你的梦<span class="dots"></span></p>';
 document.getElementById("result").scrollIntoView({ behavior: "smooth"});
 
+const zhougongCtx = localRes.found.length
+  ? localRes.found.map(function (f) { return "- " + f[1] + "：" + (f[4] || "") + (f[5] ? "（吉凶：" + f[5] + "）" : ""); }).join("\n")
+  : "（未命中常见意象）";
+const userContent = "这是我昨晚的梦，请帮我解析：\n\n" + text +
+  "\n\n——以下为本地知识库提供的参考依据，请结合解析——\n" +
+  divinationPlainText(div) + "\n\n【周公解梦断语（命中的意象）】\n" + zhougongCtx;
 const messages = [
 { role: "system", content: SYSTEM_PROMPT},
-{ role: "user", content: "这是我昨晚的梦，请帮我解析：\n\n" + text}
+{ role: "user", content: userContent}
 ];
 let full = "";
 let buf = "";
@@ -726,9 +1027,9 @@ return;
 }
 body.innerHTML = renderMarkdown(full);
 const summary = stripMarkdown(full.split("##")[1] || full).replace(/^综合解读/, "").slice(0, 140);
-current = { dream: text, markdown: full, summary: summary, mode: "真 AI · " + p.name, date: new Date().toISOString()};
+current = { dream: text, markdown: full, summary: summary, mode: "真 AI · " + p.name, date: new Date().toISOString(), gua: div.ben[1] + " → " + div.zhi[1], guaText: divinationPlainText(div) };
 chatMessages = [
-{ role: "user", content: "这是我昨晚的梦，请帮我解析：\n\n" + text},
+{ role: "user", content: userContent},
 { role: "assistant", content: full}
 ];
 saveDiary(current);
@@ -749,7 +1050,7 @@ document.getElementById("dream").focus();
 
 function copyResult(btn) {
 if (!current) return;
-const text = "\n" + current.dream + "\n\n\n" + current.markdown;
+const text = "\n" + current.dream + "\n\n" + (current.guaText ? current.guaText + "\n\n" : "") + current.markdown;
 navigator.clipboard.writeText(text).then(function () {
 btn.textContent = "已复制 ✓";
 setTimeout(function () { btn.textContent = "复制解析全文";}, 1800);
@@ -813,7 +1114,7 @@ const list = loadDiary();
 list.unshift({
 id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
 date: entry.date, dream: entry.dream, summary: entry.summary,
-markdown: entry.markdown, mode: entry.mode
+markdown: entry.markdown, mode: entry.mode, gua: entry.gua || ""
 });
 try { localStorage.setItem(DIARY_KEY, JSON.stringify(list.slice(0, 200)));} catch (e) {}
 renderDiary();
@@ -834,7 +1135,9 @@ box.innerHTML = list.map(function (d) {
 const date = new Date(d.date).toLocaleString("zh-CN", { hour12: false});
 const preview = d.dream.length > 90? d.dream.slice(0, 90) + "…": d.dream;
 return '<div class="diary-item" id="diary-' + d.id + '">' +
-'<div class="diary-meta"><span>' + escapeHtml(date) + '</span><span class="badge local">' + escapeHtml(d.mode || "") + '</span><span class="spacer"></span>' +
+'<div class="diary-meta"><span>' + escapeHtml(date) + '</span><span class="badge local">' + escapeHtml(d.mode || "") + "</span>" +
+  (d.gua ? '<span class="badge">☯ ' + escapeHtml(d.gua) + "</span>" : "") +
+  '<span class="spacer"></span>' +
 '<button class="delbtn" onclick="deleteDiary(\'' + d.id + '\')">删除</button></div>' +
 '<div class="diary-dream" onclick="document.getElementById(\'diary-' + d.id + '\').classList.toggle(\'open\')">☾ ' + escapeHtml(preview) + "</div>" +
 '<div class="diary-detail"><b>核心解读：</b>' + escapeHtml(d.summary || "") + "\n\n" + escapeHtml(stripMarkdown(d.markdown || "")) + "</div>" +
@@ -891,7 +1194,7 @@ ctx.fillText("梦境解析", 60, 120);
 ctx.fillStyle = "#a7a3c9";
 ctx.font = "24px " + font;
 const dateStr = new Date(current.date).toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric", weekday: "long"});
-ctx.fillText(dateStr + " · " + current.mode, 60, 165);
+ctx.fillText(dateStr + " · " + current.mode + (current.gua ? " · ☯ " + current.gua : ""), 60, 165);
 
 ctx.strokeStyle = "rgba(245,214,123,.45)";
 ctx.lineWidth = 1.5;
